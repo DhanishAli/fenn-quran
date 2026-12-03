@@ -4,12 +4,12 @@ A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
 all 114 surahs in the Uthmani script, listen verse by verse with the recited
 ayah highlighted, add translations, and keep bookmarks with notes.
 
-- **Plugin size:** about 115 KB. No dependencies, nothing bundled: it runs on the
+- **Plugin size:** about 150 KB. No dependencies, nothing bundled: it runs on the
   Python that ships with Fenn and uses Windows' own audio playback (MCI).
 - **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
   use. After a minute idle the plugin gives unused memory back to Windows, so
   Task Manager shows about 2–4 MB. Private memory stays around 15–23 MB.
-- **Start-up:** the first view reaches Fenn about 120 ms after launch.
+- **Start-up:** the first view reaches Fenn about 0.3 s after launch.
 
 ## A quick look
 
