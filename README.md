@@ -11,6 +11,26 @@ ayah highlighted, add translations, and keep bookmarks with notes.
   Task Manager shows about 2–4 MB. Private memory stays around 15–23 MB.
 - **Start-up:** the first view reaches Fenn about 120 ms after launch.
 
+## A quick look
+
+**In the notch:** the ayah being recited in the pill, and a tile that opens the plugin.
+
+| Pill while reciting | Tile | Tile while reciting |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/notch-pill.png" width="148" alt="Notch pill showing a progress ring and 25:3"> | <img src="docs/screenshots/notch-tile-idle.png" width="135" alt="Quran tile: Al-Furqaan, continue reading"> | <img src="docs/screenshots/notch-tile-playing.png" width="135" alt="Quran tile while playing"> |
+
+**The plugin page:** search and surahs, the reader, and listening mode.
+
+| Home | Reader | Listening |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/page-home.png" width="270" alt="Home: search, continue reading, quick open, all surahs"> | <img src="docs/screenshots/page-reader.png" width="270" alt="Reader: Al-Furqaan with ayah cards in an Arabic font"> | <img src="docs/screenshots/page-listening.png" width="270" alt="Listening mode: controls on top, current ayah highlighted"> |
+
+**On Fenn's taskbar:** the recited ayah, a preview on hover, and controls on click.
+
+| Taskbar item and hover preview | Popup | Popup while reciting |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/taskbar-item-playing.png" width="111" alt="Taskbar item showing 25:2 Al-Furqaan"><br><br><img src="docs/screenshots/taskbar-preview.png" width="270" alt="Hover preview: surah, ayah, reciter and progress"> | <img src="docs/screenshots/taskbar-popup-idle.png" width="270" alt="Popup: continue reading, resume listening, open Quran"> | <img src="docs/screenshots/taskbar-popup-playing.png" width="270" alt="Popup while playing: current ayah and playback buttons"> |
+
 ## Features
 
 - **Clear Arabic:** the Quran text is drawn in a proper Arabic font: Amiri Quran
