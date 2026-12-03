@@ -1,0 +1,73 @@
+# Changelog
+
+## 1.2.0 (2026-12-03)
+
+### Added
+- **On Fenn's taskbar.** A Quran item shows the ayah being recited with a ring
+  through the surah. Hover for a preview, click for a popup with the current
+  ayah and Previous / Play-Pause / Next / Stop, right-click for a menu. When
+  nothing is playing it opens the plugin or resumes. Turn it off under
+  *Settings* or with *Hide from taskbar* in its menu. Needs Fenn restarted once
+  after installing, because Fenn reads the `[taskbar]` table only at start-up.
+- **In the notch pill.** While reciting, the plugin sends a ring badge with the
+  ayah reference (`2:13`) and asks Fenn to show it. It goes away when playback
+  stops, so other badges come back. Switch: *Show on the notch while playing*.
+
+- **Idle memory trim.** After a minute with nothing playing and nothing on
+  screen changing, the plugin hands its unused memory back to Windows. Task
+  Manager then shows about 2–4 MB instead of 25–38 MB; it comes back as soon as
+  you use the plugin.
+
+### Changed
+- The square tile now has Play-Pause, Previous and Next in a 2×2 grid with the
+  ring, so the controls work without opening the page. When idle it offers
+  *Resume* or *Read*.
+- A cleaner look everywhere: the taskbar popup and the tile use even, full-width
+  buttons; the idle popup and hover preview use small cards with icons.
+- Home: a full-width search box and *Quick open* buttons for Al-Faatiha, Al-Kahf,
+  Yaseen, Ar-Rahmaan, Al-Waaqia and Al-Mulk.
+- Listening mode: the controls are at the top (progress, time, Stop, Previous,
+  Play/Pause, Next, Read) instead of below the ayahs, without a second player bar.
+
+## 1.1.0 (2026-12-03)
+
+### Added
+- **Clear Arabic fonts.** The Quran text is drawn in a real Arabic font instead
+  of Fenn's Segoe UI: Amiri Quran when it's installed, otherwise the best one
+  found (Al Qalam, Amiri, Sakkal Majalla, Arabic Typesetting, and others). Pick
+  one under *Settings › Reading › Arabic font*, with a live preview. Segoe UI
+  remains as an option. Fonts already on the computer are used; none are bundled.
+- **Search from Home.** Type a surah name, a reference such as `2:255` or a word.
+  Results show as you type, and Enter opens a match or searches the Quran text.
+
+### Changed
+- A cleaner Home: one search box, a *Continue reading* card with a Read button,
+  and no repeated title.
+- Three top buttons instead of five: Home, Saved and Settings. Reciters are
+  under Settings and in the listening screen.
+- Lighter ayah cards: Listen and Bookmark buttons, with the note button only on
+  saved ayahs.
+- A labelled **Play** button on each surah, and the page controls only on
+  surahs longer than 10 ayahs.
+- Listening mode shows repeat and speed first. Volume, sleep timer, range and
+  auto-play are under *More options*.
+- Opening the page now loads only what that screen needs.
+
+## 1.0.0 (2026-12-03)
+
+First release.
+
+- All 114 surahs in the Tanzil Uthmani script, loaded one surah at a time.
+- Verse-by-verse streaming from 44 reciters (AlQuran Cloud and Quran.com).
+  The ayah being recited is highlighted and followed.
+- Translations in English, Tamil, Urdu, Malayalam, Hindi, Indonesian and
+  more. Up to 4 can be shown at once.
+- Bookmarks with notes, favourite surahs and reciters, last-read position,
+  resume listening, history.
+- Search by surah name, reference (2:255), Arabic text or translation.
+- Repeat an ayah or a range, sleep timer, speed, volume, keyboard shortcuts.
+- Arabic-script text is broken into lines by the plugin itself, because Fenn
+  reverses the line order of wrapped right-to-left text.
+- Updates itself: copying in new files restarts the plugin automatically.
+- 10 MB disk cache for text and lists, which can be cleared or turned off.
+  Audio is never stored.

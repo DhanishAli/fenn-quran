@@ -1,0 +1,168 @@
+# Quran for Fenn
+
+A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
+all 114 surahs in the Uthmani script, listen verse by verse with the recited
+ayah highlighted, add translations, and keep bookmarks with notes.
+
+- **Plugin size:** about 115 KB. No dependencies, nothing bundled: it runs on the
+  Python that ships with Fenn and uses Windows' own audio playback (MCI).
+- **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
+  use. After a minute idle the plugin gives unused memory back to Windows, so
+  Task Manager shows about 2–4 MB. Private memory stays around 15–23 MB.
+- **Start-up:** the first view reaches Fenn about 120 ms after launch.
+
+## Features
+
+- **Clear Arabic:** the Quran text is drawn in a proper Arabic font: Amiri Quran
+  if it's installed, otherwise the best one available (Al Qalam, Amiri, Sakkal
+  Majalla, Arabic Typesetting…). Choose it under Settings › Reading, with a
+  preview. Only fonts already on the computer are used.
+- **Reading:** search from Home (surah names, `2:255`, or any word); the surah
+  list with Arabic and English names; ayah cards with the
+  Uthmani text, translation(s) and reference; the Bismillah shown as a heading;
+  sajdah markers. Pages of 10 ayahs, a "go to ayah" box, four Arabic text sizes
+  and three spacing levels. Colours follow Fenn's light or dark theme.
+- **Listening:** 44 reciters across two providers, with Mujawwad/Murattal where
+  the provider states it. You can:
+  - play a whole surah or start from any ayah, with play/pause, previous and next;
+  - have the next ayah and the next surah follow on their own;
+  - hear the Bismillah before each surah (except At-Tawbah);
+  - change speed (0.75–1.5×) and volume;
+  - repeat each ayah 2, 3, 5 times or forever, or loop a range of ayahs;
+  - set a sleep timer (15/30/60 min or at the end of the surah).
+- **Sync:** the ayah being recited is highlighted, and the reading page follows
+  it. Listening mode shows the current ayah large, with the next ones under
+  it. Sync is exact because each ayah is its own audio file.
+- **Mini-player** at the top of every page, and a **tile** showing what's playing.
+  The square tile has the ring, Play/Pause, Previous and Next in a 2×2 grid.
+- **Taskbar item** on Fenn's taskbar: the recited ayah with a ring; hover for a
+  preview, click for controls and the current ayah, right-click for a menu.
+  It appears after Fenn is restarted once.
+- **Notch pill:** while reciting, the pill can show a ring with the ayah
+  reference. Both can be turned off under Settings.
+- **Translations:** pick up to 4 from English, Tamil, Urdu, Malayalam, Hindi,
+  Indonesian, Bengali, Turkish, French and Malay, using the editions that
+  AlQuran Cloud currently publishes.
+- **Saved:** bookmarks with personal notes, favourite surahs and reciters,
+  last-read position, resume listening, recently read and played, and a
+  timeline.
+- **Search:** surah names (English, meaning or Arabic), references such as
+  `36` or `2:255`, Arabic words (searched without diacritics) and words in your
+  first chosen translation.
+- **Keyboard** (reading and listening modes): Space play/pause, Right/Left
+  next/previous ayah, B bookmark, Escape back. **Ctrl+Alt+U** opens the plugin.
+
+### Word-by-word highlighting
+
+Not included, on purpose. Fenn's renderer draws an Arabic text node as one
+right-to-left block and can't colour single words inside it. Splitting an
+ayah into one node per word would break the line wrapping and the joined
+letter shapes. AlQuran Cloud also provides no word timings. So the plugin
+highlights whole verses, which it can do exactly, and does not fake word
+timing.
+
+## Notes on Fenn's renderer
+
+These Fenn 0.7.0 behaviours were found while testing on screen, and the
+plugin works around each one:
+
+- **Right-to-left text that wraps comes out with its lines in reverse order.**
+  The start of a long ayah ended up on the last line. The plugin therefore
+  breaks Arabic-script text (the Quran and Urdu translations) into lines
+  itself. Each line gets its own non-wrapping node, in reading order. Line
+  widths are estimated from the letter count, using pixel sizes measured in
+  Fenn's font (Segoe UI) and rounded up. Joining the lines gives back the exact
+  text, and a pause mark never starts a line. The tests check both for all
+  6236 ayahs at every text size.
+- **A scrolling column takes all the height left in its parent**, so anything
+  placed after it is pushed out of view. The mini-player therefore sits above
+  the scrolling content.
+- **A new scroll id resets the scroll position.** The reading page uses one
+  per page, so when the recited ayah moves off the page, the page reopens
+  with that ayah at the top. Listening mode keeps a single scroll position.
+- **Fenn restarts a plugin about 2 s after it exits.** The plugin uses this to
+  update itself: when its files change, it stops cleanly and comes back
+  running the new code.
+- **The notch tile is reported as 104×104 ("wide")** in Fenn 0.7.0, even when
+  the tile is set to large. The plugin treats any narrow slot at least 90 px
+  tall as square and puts the controls in a 2×2 grid there.
+- **Only one badge shows in the notch pill.** When another plugin (such as
+  Prayer Companion's next prayer) also sends one, Fenn appears to prefer the
+  plugin that comes first in its module order.
+
+## Install
+
+1. Copy the `fenn-quran` folder (without `tests`) to
+   `%APPDATA%\fenn\plugins\quran`.
+2. Fenn picks up the new folder by itself. To update, copy the new files over the
+   old ones: the plugin notices within a few seconds and restarts itself.
+
+Your settings, bookmarks and cache live in `%APPDATA%\fenn\plugin-data\quran\`.
+
+## What it uses online
+
+The plugin sends no account details, key, tracking or analytics. Every request
+says `Fenn-Quran/1.0`.
+
+| What | Service | When |
+|---|---|---|
+| Surah list, Arabic text, translations, search | `api.alquran.cloud` | When you open a surah, turn on a translation or search |
+| Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com` | When you open Reciters or press play |
+| The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com` | While playing |
+| Text fallback | `api.quran.com` | Only if AlQuran Cloud is unreachable |
+
+Requests are spaced at least 0.25 s apart per host and retried once on
+busy or server errors.
+
+### Cache
+
+Text, translations and lists are cached on disk, up to **10 MB** (the oldest
+used files go first). Audio is never written to disk: each ayah streams while
+it plays, and the next ayah opens ahead of time so recitation doesn't pause.
+Settings → Storage shows the cache size and has **Clear cache** and an on/off
+switch. With caching off, everything is fetched fresh each time.
+
+## Files
+
+| File | Role |
+|---|---|
+| `plugin.toml` | Manifest |
+| `main.py` | Entry point, state, navigation, playback logic |
+| `views.py` | Every screen, the mini-player and the tile |
+| `taskbar.py` | The taskbar item, its preview, popup and menu, and the notch badge |
+| `arabic_font.py` | Draws Arabic in a real Arabic font (GDI) as a small PNG |
+| `audio.py` | Streaming audio engine (one MCI player, closed when idle) |
+| `api.py` | Providers, rate limiting, size-capped cache, search helpers |
+| `store.py` | Settings, bookmarks, notes, history: validated and saved safely |
+| `fenn.py` | Official Fenn plugin helper |
+| `tests/` | Test suite |
+
+## Tests
+
+```powershell
+& "$env:LOCALAPPDATA\fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
+```
+
+Offline (47 tests):
+- the manifest, that every module compiles, and the package size;
+- right-to-left line breaking (exact text, reading order, fit);
+- every screen against Fenn's renderer rules (Arabic never mixed with Latin in
+  one node, rows with spacers, input widths, valid `justify`);
+- playback logic: Bismillah, auto-advance, next surah, repeat, range loop,
+  sleep timer, stale audio events, retry, keyboard;
+- persistence and corrupt-file handling, and the cache size limit;
+- a real run of `main.py` over Fenn's stdin/stdout protocol.
+
+Online (`$env:QURAN_ONLINE = "1"`):
+- all 114 surahs load with 6236 ayahs in total;
+- the Bismillah is separated in all 112 surahs that start with it;
+- every ayah breaks into lines correctly at every text size;
+- every other ayah matches the provider byte for byte;
+- the six main translations line up with the Arabic;
+- all 44 reciters have audio for surahs 1 and 114;
+- search works.
+
+## Licence
+
+MIT. See [`LICENSE`](LICENSE). Quran text, translations, audio and `fenn.py`
+have their own terms: see [`NOTICE.md`](NOTICE.md).
