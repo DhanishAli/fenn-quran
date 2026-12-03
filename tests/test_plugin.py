@@ -610,6 +610,26 @@ class Playback(unittest.TestCase):
         self.assertEqual((c.player["s"], c.player["a"]), (2, 4))
 
 
+class FavouriteStar(unittest.TestCase):
+    def test_star_shows_state_and_only_clicks_toggle(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            c = make_controller(tmp)
+            star = views.fav_star(25, False)
+            self.assertEqual((star["type"], star["id"]), ("canvas", "fav:25"))
+            glyph = star["shapes"][-1]
+            self.assertNotIn("fill", glyph)
+            self.assertTrue(views.fav_star(25, True)["shapes"][-1]["fill"])
+            c.on_event({"id": "fav:25", "kind": "move"})            # not a click: no change
+            self.assertNotIn(25, c.store.library["fav_surahs"])
+            c.on_event({"id": "fav:25", "kind": "click"})
+            self.assertIn(25, c.store.library["fav_surahs"])
+            c.on_event({"id": "fav:25", "kind": "click"})
+            self.assertNotIn(25, c.store.library["fav_surahs"])
+        finally:
+            shutil.rmtree(tmp)
+
+
 class IdleTrim(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

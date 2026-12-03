@@ -604,6 +604,8 @@ class Controller:
             self.note_draft = ""
             return self.back()
         if head == "fav":
+            if kind not in (None, "click"):          # the star is a canvas: only clicks toggle it
+                return
             self.store.toggle_fav_surah(int(parts[1]))
             return self.draw()
         if head == "page":

@@ -141,6 +141,17 @@ def arabic_name(value, size="title", color=None):
     return fenn.text(value, size=size, color=color)
 
 
+def fav_star(s, fav):
+    """A favourite toggle that shows its state: a filled yellow star when the surah is a
+    favourite, an outline star when not. Fenn's buttons can't fill their icon, so this is
+    a small clickable canvas (a click arrives as an event with id "fav:<s>")."""
+    return fenn.canvas(28, [fenn.circle(14, 14, 14, fill="#FFFFFF14"),
+                            fenn.glyph(14, 14, "star", size=18, color="yellow" if fav else "dim",
+                                       fill=True if fav else None)],
+                       width=28, id=f"fav:{s}",
+                       tooltip="Favourite · click to remove" if fav else "Add to favourites")
+
+
 def header(title, subtitle=None, icon="book-open-text", back=False, right=None):
     words = [fenn.text(title, size="title", bold=True)]
     if subtitle:
@@ -465,7 +476,7 @@ def reader(c):
     surah_playing = p["s"] == s and p["state"] in ("playing", "loading")
     right = [
         arabic_name(meta["ar"], "body") if meta else None,
-        fenn.button(f"fav:{s}", icon="star", tooltip="Remove from favourites" if fav else "Add to favourites"),
+        fav_star(s, fav),
         fenn.button("pl:surah" if not surah_playing else "pl:toggle",
                     "Pause" if surah_playing else "Play",
                     icon="pause" if surah_playing else "play", primary=True,
