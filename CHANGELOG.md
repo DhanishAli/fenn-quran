@@ -12,7 +12,6 @@
 - **In the notch pill.** While reciting, the plugin sends a ring badge with the
   ayah reference (`2:13`) and asks Fenn to show it. It goes away when playback
   stops, so other badges come back. Switch: *Show on the notch while playing*.
-
 - **Idle memory trim.** After a minute with nothing playing and nothing on
   screen changing, the plugin hands its unused memory back to Windows. Task
   Manager then shows about 2–4 MB instead of 25–38 MB; it comes back as soon as
@@ -28,6 +27,12 @@
   Yaseen, Ar-Rahmaan, Al-Waaqia and Al-Mulk.
 - Listening mode: the controls are at the top (progress, time, Stop, Previous,
   Play/Pause, Next, Read) instead of below the ayahs, without a second player bar.
+
+### Fixed
+- The favourite star in the reader now shows its state: filled yellow for a
+  favourite, an outline otherwise.
+- The taskbar popup and tooltip no longer show the placeholder "Reciter"
+  before the reciter list has loaded.
 
 ## 1.1.0 (2026-12-03)
 
