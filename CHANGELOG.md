@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.3 (2026-12-04)
 
 ### Fixed
 - Taskbar popup: when nothing was playing, the bottom of the popup (the Open Quran button) was cut
