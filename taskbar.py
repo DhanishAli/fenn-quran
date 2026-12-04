@@ -159,10 +159,15 @@ def preview(c):
 
 
 def _start_card(icon, title, detail, button):
-    """A small card: accent icon, two lines of text, and its action on the right."""
-    return views.card([views.line([fenn.icon(icon, size=20, color="accent", fill=True),
-                                   fenn.column([fenn.text(title, bold=True), views.caption(detail)], gap=0)],
-                                  button, gap=10)], padding=10)
+    """A start option: accent icon, two lines of text, and its action on the right.
+
+    Deliberately not in a card. Seen in Fenn 0.7.0: a row holding a button inside a
+    card is drawn taller than Fenn measures it, and the taskbar popup is sized from
+    that measure, so two such cards pushed "Open Quran" out of the popup.
+    """
+    return views.line([fenn.icon(icon, size=20, color="accent", fill=True),
+                       fenn.column([fenn.text(title, bold=True), views.caption(detail)], gap=0)],
+                      button, gap=10)
 
 
 def _idle_popup(c):
@@ -185,8 +190,15 @@ def _idle_popup(c):
                                             fenn.column([fenn.text("Start reading", bold=True),
                                                          views.caption("Pick a surah to read or listen to.")],
                                                         gap=0)])], padding=10))
-    rows.append(fenn.button("bar:open", "Open Quran", icon="arrow-square-out", width=0))
-    return fenn.column(rows, gap=8)
+    kids = []
+    for row in rows:                       # a thin line between options, instead of cards
+        kids += [row, fenn.divider()]
+    # A row with a normal-width button, like the reciting popup's last row: a full-width
+    # button here is also measured a little short and its bottom edge got clipped.
+    kids.append(views.line([views.caption("Surahs, search, bookmarks and settings")],
+                           fenn.button("bar:open", "Open Quran", icon="arrow-square-out")))
+    kids.append(fenn.spacer(size=6))       # Fenn's measure still comes up a few pixels short
+    return fenn.column(kids, gap=10)
 
 
 def popup(c):

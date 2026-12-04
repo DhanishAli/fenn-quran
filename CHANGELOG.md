@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Taskbar popup: when nothing was playing, the bottom of the popup (the Open Quran button) was cut
+  off. Fenn draws a button row inside a card taller than it measures it, so the start options are
+  now plain rows with a divider between them, and Open Quran sits on its own row.
+
 ## 1.3.2 (2026-12-04)
 
 ### Fixed

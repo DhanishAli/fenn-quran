@@ -747,6 +747,28 @@ class TaskbarAndNotch(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.c = make_controller(self.tmp)
 
+    def test_popup_never_puts_a_button_in_a_card(self):
+        """Fenn draws a button row inside a card taller than it measures it, and sizes
+        the popup from that measure, so a button in a card gets cut off."""
+        def buttons_in_cards(node, in_card=False):
+            hits = []
+            if node.get("type") in ("button", "canvas") and in_card:
+                hits.append(node.get("id"))
+            for ch in node.get("children", []):
+                hits += buttons_in_cards(ch, in_card or node.get("type") == "card")
+            return hits
+        c = self.c
+        c.store.mark_read(2, 5)
+        c.store.mark_played(36, 13, "aq:ar.test")
+        variants = [self.tb.popup(c)[0]]                       # idle, both options
+        c.store.library.update(last_read=None, session=None)
+        variants.append(self.tb.popup(c)[0])                   # idle, nothing yet
+        c.play(2, 3, allow_basmala=False)
+        c.on_audio({"type": "audio", "ev": "playing", "token": c.player["token"], "pos": 0, "len": 1000})
+        variants.append(self.tb.popup(c)[0])                   # reciting
+        for view in variants:
+            self.assertEqual(buttons_in_cards(view), [])
+
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
