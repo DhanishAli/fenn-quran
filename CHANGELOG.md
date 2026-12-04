@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.2 (2026-12-04)
 
 ### Fixed
 - The "Go to ayah" box could show text typed before the plugin last restarted, because Fenn remembers
