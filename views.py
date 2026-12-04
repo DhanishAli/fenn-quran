@@ -516,7 +516,12 @@ def home(c):
     lib = c.store.library
     ses = lib["session"]
     starts = []
-    if lib["last_read"]:
+    if c.player["s"]:
+        # Something is playing: read along from the ayah being recited.
+        s, a = c.player["s"], max(1, c.player["a"] or 1)
+        starts.append(("book-open-text", None, "Read along", f"{surah_name(c, s)} · Ayah {a} · playing now",
+                       fenn.button(f"go:{s}:{a}", "Read", icon="book-open", primary=True, width=0)))
+    elif lib["last_read"]:
         s, a = lib["last_read"]
         starts.append(("book-open-text", None, "Continue reading", f"{surah_name(c, s)} · Ayah {a}",
                        fenn.button(f"go:{s}:{a}", "Read", icon="book-open", primary=True, width=0)))
@@ -614,6 +619,37 @@ def surah_hero(c, s, meta, fav, surah_playing):
                 gap=10, padding=12)
 
 
+def _reader_footer(c, s, start, end, total):
+    """The end of a page: how far through the surah, even Previous/Next buttons, then the sources."""
+    kids = []
+    if end >= total:
+        kids.append(line([badge("check-circle", GREEN, 30),
+                          fenn.column([fenn.text(f"End of {surah_name(c, s)}", bold=True),
+                                       caption(f"All {total} ayahs")], gap=0)], gap=10))
+    else:
+        kids.append(line([badge("book-open", BLUE, 30),
+                          fenn.column([fenn.text(f"Ayahs {start}–{end}", bold=True),
+                                       caption(f"of {total} · {total - end} more")], gap=0)],
+                         [caption(f"{round(end * 100 / total)}%", color="accent", bold=True)], gap=10))
+    kids.append(fenn.progress(end / total, color="accent"))
+    nav = []
+    if start > 1:
+        nav.append(fenn.button("page:prev", "Previous", icon="caret-left", width=0, tooltip="Previous ayahs"))
+    elif s > 1 and end >= total:
+        nav.append(fenn.button(f"s:{s - 1}", surah_name(c, s - 1), icon="arrow-left", width=0,
+                               tooltip="Previous surah"))
+    if end < total:
+        nav.append(fenn.button("page:next", "Next ayahs", icon="caret-right", primary=True, width=0,
+                               tooltip=f"Ayahs {end + 1}–{min(total, end + PAGE_SIZE)}"))
+    elif s < 114:
+        nav.append(fenn.button(f"s:{s + 1}", f"Next: {surah_name(c, s + 1)}", icon="arrow-right",
+                               primary=True, width=0, tooltip=f"Surah {s + 1}"))
+    if nav:
+        kids.append(fenn.grid(len(nav), nav, gap=8))
+    return fenn.column([card(kids, gap=10, padding=12),
+                        note(c.attribution(s), "faint")], gap=8)
+
+
 def reader(c):
     s = c.reader["s"]
     meta = c.surah(s)
@@ -654,16 +690,7 @@ def reader(c):
     for ed, err in c.translation_errors(s):
         blocks.append(banner("translate", f"Translation unavailable: {ed}", err,
                              action=fenn.button(f"retry:tr:{ed}:{s}", "Retry", icon="arrow-clockwise")))
-    nav = []
-    if start > 1:
-        nav.append(fenn.button("page:prev", "Previous", icon="caret-left"))
-    if end < total:
-        nav.append(fenn.button("page:next", "Next ayahs", icon="caret-right", primary=True))
-    elif s < 114:
-        nav.append(fenn.button(f"s:{s + 1}", f"Next surah: {surah_name(c, s + 1)}", icon="arrow-right"))
-    if nav:
-        blocks.append(line(nav[:-1], nav[-1]) if len(nav) > 1 else line([], nav[0]))
-    blocks.append(note(c.attribution(s), "faint"))
+    blocks.append(_reader_footer(c, s, start, end, total))
     return page_root(c, f"read:{s}:{start}", blocks, keys=True)
 
 

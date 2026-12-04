@@ -808,7 +808,9 @@ class Controller:
             fenn.emit({"type": "close_popup"})
             return self.draw()
         fenn.emit({"type": "close_popup"})
-        if eid in ("bar:read", "tile:read") and self.store.library["last_read"]:
+        if eid in ("bar:read", "tile:read") and self.player["s"]:
+            self.open_surah(self.player["s"], max(1, self.player["a"] or 1))
+        elif eid in ("bar:read", "tile:read") and self.store.library["last_read"]:
             s, a = self.store.library["last_read"]
             self.open_surah(s, a)
         elif eid == "bar:listen" and self.player["s"]:

@@ -14,6 +14,12 @@
   Arabic name.
 - Taskbar popup and listening mode: a surah progress ring, a time bar, Previous / Play-Pause / Next as the main
   buttons, and Stop and Open underneath.
+- Reader: the end of each page is a card showing how far through the surah you are (with a progress bar), even
+  Previous and Next buttons, and Previous/Next surah at the end of a surah.
+
+### Fixed
+- While a surah is playing, Home's card becomes *Read along* and its Read button opens the ayah being recited,
+  instead of the last-read position. The tile's Read and the taskbar's Read do the same.
 
 ## 1.2.0 (2026-12-03)
 
