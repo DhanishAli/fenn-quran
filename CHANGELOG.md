@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-04)
 
 ### Changed
 - A fresh look with colour and matching icons everywhere: tinted icon badges on every header, section and setting.

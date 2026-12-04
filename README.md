@@ -4,7 +4,7 @@ A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
 all 114 surahs in the Uthmani script, listen verse by verse with the recited
 ayah highlighted, add translations, and keep bookmarks with notes.
 
-- **Plugin size:** about 150 KB. No dependencies, nothing bundled: it runs on the
+- **Plugin size:** about 185 KB. No dependencies, nothing bundled: it runs on the
   Python that ships with Fenn and uses Windows' own audio playback (MCI).
 - **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
   use. After a minute idle the plugin gives unused memory back to Windows, so
@@ -40,8 +40,13 @@ ayah highlighted, add translations, and keep bookmarks with notes.
 - **Reading:** search from Home (surah names, `2:255`, or any word); the surah
   list with Arabic and English names; ayah cards with the
   Uthmani text, translation(s) and reference; the Bismillah shown as a heading;
-  sajdah markers. Pages of 10 ayahs, a "go to ayah" box, four Arabic text sizes
-  and three spacing levels. Colours follow Fenn's light or dark theme.
+  sajdah markers. Each surah opens with a header card (Meccan or Medinan icon,
+  names, meaning, Play surah, favourite), and each ayah number sits in a ring
+  that fills while it is recited. Pages of 10 ayahs end with a progress card and
+  even Previous/Next buttons; a "go to ayah" box, four Arabic text sizes and
+  three spacing levels. Colours follow Fenn's light or dark theme.
+- **Colour and icons:** every header, section and setting has a tinted icon
+  badge, sections show counts, and empty screens say what to do next.
 - **Listening:** 44 reciters across two providers, with Mujawwad/Murattal where
   the provider states it. You can:
   - play a whole surah or start from any ayah, with play/pause, previous and next;
@@ -53,10 +58,15 @@ ayah highlighted, add translations, and keep bookmarks with notes.
 - **Sync:** the ayah being recited is highlighted, and the reading page follows
   it. Listening mode shows the current ayah large, with the next ones under
   it. Sync is exact because each ayah is its own audio file.
-- **Mini-player** at the top of every page, and a **tile** showing what's playing.
-  The square tile has the ring, Play/Pause, Previous and Next in a 2×2 grid.
+- **Mini-player** at the top of every page: Play/Pause inside a ring that fills as
+  the ayah plays, the surah and ayah ("Ayah 4 of 227 · reciter"), the reference on a
+  pill and the surah's Arabic name. A **tile** shows what's playing; the square
+  tile has the ring, Play/Pause, Previous and Next in a 2×2 grid.
+- **Read along:** while a surah plays, Home's card turns into *Read along* and its
+  Read button (and the tile's and taskbar's) opens the ayah being recited.
 - **Taskbar item** on Fenn's taskbar: the recited ayah with a ring; hover for a
-  preview, click for controls and the current ayah, right-click for a menu.
+  preview, click for a popup with a surah progress ring, the current ayah, a time
+  bar, Previous / Play-Pause / Next, and Stop and Open; right-click for a menu.
   It appears after Fenn is restarted once.
 - **Notch pill:** while reciting, the pill can show a ring with the ayah
   reference. Both can be turned off under Settings.
@@ -163,7 +173,7 @@ switch. With caching off, everything is fetched fresh each time.
 & "$env:LOCALAPPDATA\fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
 ```
 
-Offline (47 tests):
+Offline (52 tests):
 - the manifest, that every module compiles, and the package size;
 - right-to-left line breaking (exact text, reading order, fit);
 - every screen against Fenn's renderer rules (Arabic never mixed with Latin in
