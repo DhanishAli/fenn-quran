@@ -12,6 +12,7 @@ checked by tests/test_plugin.py on every screen):
   - Wrapping text never goes in a centre-aligned row.
 """
 
+import math
 import unicodedata
 
 import fenn
@@ -152,6 +153,52 @@ def fav_star(s, fav):
                        tooltip="Favourite · click to remove" if fav else "Add to favourites")
 
 
+GOLD, GREEN, BLUE, ROSE, ORANGE, GREY = "#E3B341", "#3FB950", "#4EA8FF", "#E06C9F", "#F0883E", "#8B95A7"
+TEAL, VIOLET = "#2DBBA6", "#9D7CFF"
+SECTION_COLOURS = {"star": GOLD, "bookmark-simple": GOLD, "lightning": ORANGE, "list-bullets": BLUE,
+                   "headphones": GREEN, "microphone-stage": GREEN, "translate": BLUE, "book-open-text": None,
+                   "clock-counter-clockwise": VIOLET, "magnifying-glass": BLUE, "hard-drives": TEAL, "info": VIOLET}
+
+
+def _tint(colour):
+    return INK["accent"] if colour in (None, "accent") else colour
+
+
+def badge(icon, colour=None, size=30, fill=True):
+    """An icon on a soft tinted circle (a canvas, so the tint can be any colour)."""
+    col = _tint(colour)
+    r = size / 2
+    return fenn.canvas(size, [fenn.circle(r, r, r, fill=col + "2E"),
+                              fenn.glyph(r, r, icon, size=int(size * 0.54), color=col, fill=True if fill else None)],
+                       width=size)
+
+
+def ayah_badge(a, active=False, sajda=False):
+    """The ayah number in a ring: filled with the accent while it is being recited."""
+    col = INK["accent"]
+    shapes = [fenn.circle(15, 15, 14, fill=col if active else col + "24", stroke=None if active else col + "80", width=1.2),
+              fenn.label(15, 15, str(a), size=11 if a < 100 else 9, color="#FFFFFF" if active else col,
+                         anchor="center", bold=True)]
+    if sajda:
+        shapes.append(fenn.circle(26, 4, 3.5, fill=ORANGE))
+    return fenn.canvas(30, shapes, width=30)
+
+
+def empty(icon, title, sub, action=None, colour=None):
+    kids = [fenn.spacer(4), badge(icon, colour or SECTION_COLOURS.get(icon), 44), fenn.text(title, bold=True), caption(sub)]
+    if action is not None:
+        kids.append(action)
+    kids.append(fenn.spacer(4))
+    return card([fenn.column(kids, gap=6, align="center")], padding=14)
+
+
+def setting(title, sub, control, icon=None, colour=None):
+    """A settings row: a small coloured icon, the words, and the control on the right."""
+    left = [badge(icon, colour, 26)] if icon else []
+    left.append(fenn.column([fenn.text(title)] + ([caption(sub)] if sub else []), gap=0))
+    return line(left, control, gap=10)
+
+
 def header(title, subtitle=None, icon="book-open-text", back=False, right=None):
     words = [fenn.text(title, size="title", bold=True)]
     if subtitle:
@@ -159,20 +206,22 @@ def header(title, subtitle=None, icon="book-open-text", back=False, right=None):
     left = []
     if back:
         left.append(fenn.button("nav:back", icon="caret-left", tooltip="Back"))
-    else:
-        left.append(fenn.icon(icon, size=24, color="accent", fill=True))
+    left.append(badge(icon, None, 34))
     left.append(fenn.column(words, gap=0))
     return line(left, right, gap=10)
 
 
-def section(title, icon=None, right=None):
-    parts = [fenn.icon(icon, size=16, color="accent")] if icon else []
+def section(title, icon=None, right=None, count=None, colour=None):
+    parts = [badge(icon, colour or SECTION_COLOURS.get(icon), 24)] if icon else []
     parts.append(fenn.text(title, bold=True))
-    return line(parts, right, gap=6)
+    if count is not None:
+        parts.append(caption(str(count), "faint"))
+    return line(parts, right, gap=8)
 
 
 def banner(icon, title, detail="", color="orange", action=None):
-    body = [line([fenn.icon(icon, size=18, color=color), fenn.text(title, bold=True)]),
+    tint = {"orange": ORANGE, "red": "#F85149", "yellow": GOLD}.get(color, ORANGE)
+    body = [line([badge(icon, tint, 28), fenn.text(title, bold=True)], gap=10),
             note(detail or "")]
     if action is not None:
         body.append(line([action]))
@@ -180,7 +229,7 @@ def banner(icon, title, detail="", color="orange", action=None):
 
 
 def loading(label="Loading…"):
-    return card([line([fenn.icon("circle-notch", size=18, color="accent"), fenn.text(label, color="dim")])])
+    return card([line([badge("circle-notch", None, 28, fill=False), fenn.text(label, color="dim")], gap=10)])
 
 
 def mmss(ms):
@@ -249,23 +298,97 @@ def _player_line(c):
     return title, sub
 
 
+def ring_button(c, size=44):
+    """Play/Pause inside a ring that fills as the current ayah plays. A clickable canvas
+    (id "plring:<action>"), so the ring and the button are one control."""
+    p = c.player
+    col = INK["accent"]
+    r = size / 2
+    frac = min(1.0, max(0.0, p["pos"] / p["len"])) if p["len"] else 0
+    playing = p["state"] in ("playing", "loading")
+    if p["state"] == "error":
+        icon, action, tip, col = "arrow-clockwise", "retry", "Retry", ORANGE
+    elif p["state"] == "loading" or p.get("buffering"):
+        icon, action, tip = "circle-notch", "toggle", "Loading… click to pause"
+    else:
+        icon, action, tip = ("pause", "toggle", "Pause (Space)") if playing else ("play", "toggle", "Play (Space)")
+    ring = progress_ring(frac, icon, size, col)
+    ring.update(id=f"plring:{action}", tooltip=tip)
+    return ring
+
+
+def progress_ring(frac, icon, size=44, colour=None):
+    """A ring filled to `frac` with an icon in the middle (not clickable)."""
+    col = _tint(colour)
+    r = size / 2
+    shapes = [fenn.circle(r, r, r - 1, fill=col + "26"), fenn.circle(r, r, r - 3, stroke=col + "40", width=3)]
+    if frac > 0:
+        end = max(6, round(360 * min(1.0, frac)))
+        shapes.append(fenn.arc(r, r, r - 3, 0, end, color=col, width=3))
+        t = math.radians(end)                                   # a small knob where the arc ends
+        shapes.append(fenn.circle(round(r + (r - 3) * math.sin(t), 1), round(r - (r - 3) * math.cos(t), 1), 3.2,
+                                  fill=col))
+    shapes.append(fenn.glyph(r, r, icon, size=int(size * 0.42), color=col, fill=True))
+    return fenn.canvas(size, shapes, width=size)
+
+
+def ref_chip(text, colour=None):
+    """A short reference such as 25:65 on a tinted pill."""
+    col = _tint(colour)
+    w = 14 + 7 * len(text)
+    return fenn.canvas(22, [fenn.rect(0, 0, w, 22, fill=col + "2E", radius=11),
+                            fenn.label(w / 2, 11, text, size=11, color=col, anchor="center", bold=True)], width=w)
+
+
+def player_controls(c, open_id, open_label, open_icon, open_tip):
+    """Time bar, then Previous / Play-Pause / Next as the main row, with Stop and an
+    Open button smaller underneath. Used by listening mode and the taskbar popup."""
+    p = c.player
+    playing = p["state"] in ("playing", "loading")
+    if p["state"] == "error":
+        main = fenn.button("pl:retry", "Retry", icon="arrow-clockwise", primary=True, width=0, tooltip="Retry")
+    else:
+        main = fenn.button("pl:toggle", "Pause" if playing else "Play", icon="pause" if playing else "play",
+                           primary=True, width=0, tooltip="Pause (Space)" if playing else "Play (Space)")
+    frac = min(1.0, p["pos"] / p["len"]) if p["len"] else 0
+    state = ("Loading…" if p["state"] == "loading" or p.get("buffering") else
+             "Paused" if p["state"] == "paused" else "Stopped" if p["state"] == "error" else "Playing")
+    return fenn.column([
+        fenn.progress(frac, color="accent"),
+        line([caption(mmss(p["pos"]) if p["len"] else state, "dim")],
+             caption(mmss(p["len"]) if p["len"] else "", "dim")),
+        fenn.grid(3, [fenn.button("pl:prev", icon="skip-back", width=0, tooltip="Previous ayah (Left)"),
+                      main,
+                      fenn.button("pl:next", icon="skip-forward", width=0, tooltip="Next ayah (Right)")], gap=8),
+        line([fenn.button("pl:stop", "Stop", icon="stop", tooltip="Stop and release audio")],
+             fenn.button(open_id, open_label, icon=open_icon, tooltip=open_tip)),
+    ], gap=8)
+
+
 def mini_player(c):
     p = c.player
     if not p["s"]:
         return None
-    title, sub = _player_line(c)
-    playing = p["state"] in ("playing", "loading")
-    main_btn = (fenn.button("pl:retry", icon="arrow-clockwise", primary=True, tooltip="Retry")
-                if p["state"] == "error" else
-                fenn.button("pl:toggle", icon="pause" if playing else "play", primary=True,
-                            tooltip="Pause (Space)" if playing else "Play (Space)"))
-    row = line([main_btn, fenn.column([fenn.text(title, bold=True, wrap=False),
-                                       caption(sub)], gap=0)],
-               [fenn.button("pl:prev", icon="skip-back", tooltip="Previous ayah"),
+    meta = c.surah(p["s"])
+    where = "Bismillah" if p.get("basmala") else f"Ayah {p['a']}" + (f" of {meta['ayahs']}" if meta else "")
+    state = "Loading…" if p.get("buffering") else {"paused": "Paused", "loading": "Loading…",
+                                                    "idle": "Stopped"}.get(p["state"])
+    who = c.reciter(p["reciter"])
+    bits = [state, where, who["name"] if who else None, c.sleep_label() or None]
+    if p.get("range_on") and p.get("range"):
+        bits.append(f"Loop {p['range'][0]}–{p['range'][1]}")
+    detail = " · ".join(b for b in bits if b)
+    if p["state"] == "error":
+        detail = p.get("error") or "Playback stopped"
+    row = line([ring_button(c, 44),
+                fenn.column([fenn.text(surah_name(c, p["s"]), bold=True, wrap=False),
+                             caption(detail, "orange" if p["state"] == "error" else "dim")], gap=1)],
+               [ref_chip("Bismillah" if p.get("basmala") else f"{p['s']}:{p['a']}"),
+                arabic_name(meta["ar"], "body", "accent") if meta else None,
+                fenn.button("pl:prev", icon="skip-back", tooltip="Previous ayah"),
                 fenn.button("pl:next", icon="skip-forward", tooltip="Next ayah"),
-                fenn.button("nav:listen", icon="headphones", tooltip="Listening mode")])
-    frac = (p["pos"] / p["len"]) if p["len"] else 0
-    return card([row, fenn.progress(min(1.0, max(0.0, frac)), color="accent")], gap=6, padding=8)
+                fenn.button("nav:listen", icon="headphones", tooltip="Listening mode")], gap=10)
+    return card([row], gap=0, padding=8)
 
 
 def _tile_controls(c, big=False):
@@ -372,6 +495,7 @@ def tile(c):
 def _surah_item(s, selected=False, prefix="s"):
     return fenn.item(f"{prefix}:{s['n']}", f"{s['n']}. {s['en']}",
                      subtitle=f"{s['meaning']} · {s['ayahs']} ayahs · {s['place']}",
+                     icon="moon-stars" if s["place"] == "Meccan" else "mosque",
                      trailing=s["ar"], selected=selected or None)
 
 
@@ -391,27 +515,29 @@ def home(c):
         return page_root(c, "home:q", blocks + _home_results(c, q))
     lib = c.store.library
     ses = lib["session"]
-    rows = []
+    starts = []
     if lib["last_read"]:
         s, a = lib["last_read"]
-        rows.append(line([fenn.icon("book-open-text", size=20, color="accent", fill=True),
-                          fenn.column([fenn.text("Continue reading", bold=True),
-                                       caption(f"{surah_name(c, s)} · Ayah {a}")], gap=0)],
-                         [fenn.button(f"go:{s}:{a}", "Read", icon="book-open", primary=True)]))
+        starts.append(("book-open-text", None, "Continue reading", f"{surah_name(c, s)} · Ayah {a}",
+                       fenn.button(f"go:{s}:{a}", "Read", icon="book-open", primary=True, width=0)))
     if ses and not c.player["s"]:
-        rows.append(line([fenn.icon("headphones", size=20, color="accent", fill=True),
-                          fenn.column([fenn.text("Resume listening", bold=True),
-                                       caption(f"{surah_name(c, ses['s'])} · Ayah {ses['a']}")], gap=0)],
-                         [fenn.button("resume", "Play", icon="play")]))
-    if rows:
-        blocks.append(card(rows, gap=10, padding=10))
+        starts.append(("headphones", GREEN, "Resume listening", f"{surah_name(c, ses['s'])} · Ayah {ses['a']}",
+                       fenn.button("resume", "Play", icon="play", primary=not starts, width=0)))
+    if len(starts) == 2:
+        blocks.append(fenn.grid(2, [card([line([badge(i, col, 34)]), fenn.column([fenn.text(t, bold=True), caption(d)], gap=0),
+                                          b], gap=8, padding=12)
+                                    for i, col, t, d, b in starts], gap=8))
+    elif starts:
+        i, col, t, d, b = starts[0]
+        blocks.append(card([line([badge(i, col, 38), fenn.column([fenn.text(t, bold=True), caption(d)], gap=0)], gap=12),
+                            b], gap=10, padding=12))
     blocks.append(section("Quick open", "lightning"))
-    blocks.append(fenn.grid(3, [fenn.button(f"s:{n}", surah_name(c, n), width=0, tooltip=f"Surah {n}")
+    blocks.append(fenn.grid(3, [fenn.button(f"s:{n}", surah_name(c, n), icon="book-open", width=0, tooltip=f"Surah {n}")
                                 for n in QUICK_SURAHS], gap=6))
     if lib["fav_surahs"]:
-        blocks.append(section("Favourites", "star"))
+        blocks.append(section("Favourites", "star", count=len(lib["fav_surahs"])))
         blocks.append(fenn.list_view([_surah_item(c.surahs[n - 1], prefix="s") for n in lib["fav_surahs"]]))
-    blocks.append(section("All surahs", "list-bullets"))
+    blocks.append(section("All surahs", "list-bullets", count=len(c.surahs)))
     blocks.append(fenn.list_view([_surah_item(s, selected=(s["n"] == c.reader["s"])) for s in c.surahs]))
     return page_root(c, "home", blocks)
 
@@ -444,12 +570,13 @@ def _ayah_card(c, s, a, text, translations, active):
     _, pad, inner = SPACING_GAPS[st["spacing"]]
     bm = c.store.is_bookmarked(s, a)
     note_text = c.store.note(s, a)
-    left = [fenn.text(f"{s}:{a}", size="small", color="accent", bold=True)]
+    sajda = a in c.text_meta(s).get("sajda", [])
+    left = [ayah_badge(a, active, sajda), caption(f"{s}:{a}", "accent" if active else "faint", True)]
     if active:
         left.append(fenn.icon("speaker-high", size=14, color="accent", fill=True))
     if bm:
         left.append(fenn.icon("bookmark-simple", size=14, color="yellow", fill=True))
-    if a in c.text_meta(s).get("sajda", []):
+    if sajda:
         left.append(caption("Sajdah", "orange", True))
     playing_this = active and c.player["state"] in ("playing", "loading")
     buttons = [fenn.button(f"play:{s}:{a}", icon="pause" if playing_this else "play",
@@ -468,22 +595,32 @@ def _ayah_card(c, s, a, text, translations, active):
     return card(kids, gap=inner, padding=pad)
 
 
+def surah_hero(c, s, meta, fav, surah_playing):
+    """The surah's header card: back, the names (English, then Arabic in the reading font),
+    meaning, place and length, the favourite star and a Play button."""
+    title = f"{s}. {meta['en']}" if meta else f"Surah {s}"
+    words = [fenn.text(title, size="title", bold=True)]
+    if meta:
+        words.append(caption(f"{meta['meaning']} · {meta['ayahs']} ayahs · {meta['place']}"))
+    top = line([fenn.button("nav:back", icon="caret-left", tooltip="Back"),
+                badge("moon-stars" if meta and meta["place"] == "Meccan" else "mosque", GOLD, 36),
+                fenn.column(words, gap=0)],
+               [arabic_name(meta["ar"], "title", "accent") if meta else None], gap=10)
+    play = fenn.button("pl:surah" if not surah_playing else "pl:toggle",
+                       "Pause" if surah_playing else "Play surah",
+                       icon="pause" if surah_playing else "play", primary=True,
+                       tooltip="Pause" if surah_playing else "Listen to the whole surah")
+    return card([top, line([fav_star(s, fav), caption("Favourite" if fav else "Add to favourites")], play)],
+                gap=10, padding=12)
+
+
 def reader(c):
     s = c.reader["s"]
     meta = c.surah(s)
     fav = s in c.store.library["fav_surahs"]
     p = c.player
     surah_playing = p["s"] == s and p["state"] in ("playing", "loading")
-    right = [
-        arabic_name(meta["ar"], "body") if meta else None,
-        fav_star(s, fav),
-        fenn.button("pl:surah" if not surah_playing else "pl:toggle",
-                    "Pause" if surah_playing else "Play",
-                    icon="pause" if surah_playing else "play", primary=True,
-                    tooltip="Pause" if surah_playing else "Listen to the whole surah"),
-    ]
-    sub = f"{meta['meaning']} · {meta['ayahs']} ayahs · {meta['place']}" if meta else None
-    blocks = [header(f"{s}. {meta['en']}" if meta else f"Surah {s}", sub, back=True, right=right)]
+    blocks = [surah_hero(c, s, meta, fav, surah_playing)]
     key = f"text:{s}"
     if c.errors.get(key):
         blocks.append(banner("wifi-slash", "Couldn't load this surah", c.errors[key],
@@ -533,31 +670,27 @@ def reader(c):
 # Listening mode ---------------------------------------------------------------------------
 
 def _listen_player(c):
-    """Progress, time and five even buttons, at the top of listening mode."""
+    """The player at the top of listening mode: where it is, then the controls."""
     p = c.player
     s, a = p["s"], p["a"]
-    playing = p["state"] in ("playing", "loading")
-    if p["state"] == "error":
-        main = fenn.button("pl:retry", icon="arrow-clockwise", primary=True, width=0, tooltip="Retry")
-    else:
-        main = fenn.button("pl:toggle", icon="pause" if playing else "play", primary=True, width=0,
-                           tooltip="Pause (Space)" if playing else "Play (Space)")
     total = c.ayah_count(s) or 0
     where = "Bismillah" if p.get("basmala") else f"Ayah {a}" + (f" of {total}" if total else "")
-    state = ("Loading…" if p["state"] == "loading" or p.get("buffering") else
-             "Paused" if p["state"] == "paused" else "Stopped" if p["state"] == "error" else "Playing")
-    kids = [fenn.progress(min(1.0, p["pos"] / p["len"]) if p["len"] else 0, color="accent"),
-            line([caption(f"{state} · {where}")],
-                 caption(f"{mmss(p['pos'])} / {mmss(p['len'])}" if p["len"] else "")),
-            fenn.grid(5, [fenn.button("pl:stop", icon="stop", width=0, tooltip="Stop and release audio"),
-                          fenn.button("pl:prev", icon="skip-back", width=0, tooltip="Previous ayah (Left)"),
-                          main,
-                          fenn.button("pl:next", icon="skip-forward", width=0, tooltip="Next ayah (Right)"),
-                          fenn.button(f"go:{s}:{a}", icon="book-open", width=0, tooltip="Open in reading mode")],
-                      gap=6)]
+    kids = [line([progress_ring(surah_progress(c), "speaker-high" if p["state"] == "playing" else "pause"
+                                if p["state"] == "paused" else "circle-notch" if p["state"] == "loading" else "warning",
+                                40, ORANGE if p["state"] == "error" else None),
+                  fenn.column([fenn.text(where, bold=True),
+                               caption(f"{round(surah_progress(c) * 100)}% of the surah")], gap=0)], gap=10),
+            player_controls(c, f"go:{s}:{a}", "Read", "book-open", "Open in reading mode")]
     if p["state"] == "error":
         kids.append(note(p.get("error") or "Playback stopped.", "orange"))
-    return card(kids, gap=6, padding=10)
+    return card(kids, gap=10, padding=12)
+
+
+def surah_progress(c):
+    """How far through the surah the recited ayah is, 0..1."""
+    p = c.player
+    total = c.ayah_count(p["s"]) or 1
+    return round(min(1.0, max(0.0, (p["a"] - (1 if p.get("basmala") else 0)) / total)), 3)
 
 
 def listen(c):
@@ -565,13 +698,13 @@ def listen(c):
     st = c.store.settings
     blocks = []
     if not p["s"]:
-        blocks.append(header("Listening", "Nothing playing yet", back=True))
-        blocks.append(card([note("Open a surah and press play, or resume your last session from the surah list.")]))
+        blocks.append(header("Listening", "Nothing playing yet", icon="headphones", back=True))
+        blocks.append(empty("headphones", "Nothing playing", "Open a surah and press Play, or resume from Home."))
         return page_root(c, "listen", blocks)
     s, a = p["s"], p["a"]
     meta = c.surah(s)
     blocks.append(header(f"{s}. {meta['en']}" if meta else f"Surah {s}",
-                         reciter_name(c, p["reciter"]), back=True,
+                         reciter_name(c, p["reciter"]), icon="headphones", back=True,
                          right=[arabic_name(meta["ar"], "title") if meta else None]))
     blocks.append(_listen_player(c))
     data = c.text.get(s)
@@ -579,10 +712,10 @@ def listen(c):
     if data:
         trs = c.active_translations(s) if st["show_translation"] else []
         if p.get("basmala") and c.basmala_text:
-            blocks.append(card([caption("Bismillah", "accent", True),
+            blocks.append(card([line([badge("sparkle", GOLD, 28), caption("Bismillah", "accent", True)]),
                                 arabic(c.basmala_text, size, "accent", align="center")]))
         else:
-            kids = [line([fenn.text(f"{s}:{a}", size="small", color="accent", bold=True),
+            kids = [line([ayah_badge(a, True), caption(f"{s}:{a}", "accent", True),
                           fenn.icon("speaker-high", size=14, color="accent", fill=True)],
                          fenn.button(f"bm:{s}:{a}", icon="bookmark-simple",
                                      tooltip="Remove bookmark" if c.store.is_bookmarked(s, a) else "Bookmark")),
@@ -593,7 +726,8 @@ def listen(c):
             blocks.append(card(kids, padding=14))
         nxt = [n for n in range(a + (0 if p.get("basmala") else 1), min(len(data["ayahs"]), a + 2) + 1)]
         for n in nxt:
-            blocks.append(card([caption(f"{s}:{n}"), arabic(data["ayahs"][n - 1], ARABIC_SIZES[st["arabic_size"]], "dim")],
+            blocks.append(card([line([ayah_badge(n), caption(f"{s}:{n} · next", "faint")]),
+                                arabic(data["ayahs"][n - 1], ARABIC_SIZES[st["arabic_size"]], "dim")],
                                padding=10, gap=4))
     elif c.errors.get(f"text:{s}"):
         blocks.append(banner("wifi-slash", "Couldn't load the text", c.errors[f"text:{s}"],
@@ -602,8 +736,8 @@ def listen(c):
         blocks.append(loading())
 
     blocks.append(card([
-        caption("Repeat each ayah", "text", True), fenn.chips("set:repeat", REPEAT_LABELS, st["repeat"]),
-        caption("Speed", "text", True), fenn.chips("set:speed", SPEED_LABELS, st["speed"]),
+        setting("Repeat each ayah", None, None, "repeat-once", GREEN), fenn.chips("set:repeat", REPEAT_LABELS, st["repeat"]),
+        setting("Speed", None, None, "gauge", GREEN), fenn.chips("set:speed", SPEED_LABELS, st["speed"]),
     ]))
     blocks.append(line([fenn.button("listen:more", "Fewer options" if c.listen_more else "More options",
                                     icon="caret-up" if c.listen_more else "caret-down")],
@@ -611,24 +745,25 @@ def listen(c):
     if not c.listen_more:
         return page_root(c, "listen", blocks, keys=True, mini=False)
     blocks.append(card([
-        caption("Volume", "text", True), fenn.slider("set:volume", round(st["volume"], 2), 0, 1, 0.05),
-        caption("Sleep timer", "text", True), fenn.chips("set:sleep", SLEEP_LABELS, c.sleep_index),
+        setting("Volume", f"{round(st['volume'] * 100)}%", None, "speaker-high", BLUE),
+        fenn.slider("set:volume", round(st["volume"], 2), 0, 1, 0.05),
+        setting("Sleep timer", c.sleep_label() or None, None, "moon", ROSE),
+        fenn.chips("set:sleep", SLEEP_LABELS, c.sleep_index),
     ]))
     rng = p.get("range") or [a, a]
     total = meta["ayahs"] if meta else 286
     blocks.append(card([
-        line([fenn.column([fenn.text("Repeat a range"),
-                           caption(f"Loops ayahs {rng[0]}–{rng[1]} of this surah")], gap=0)],
-             fenn.toggle("range:on", bool(p.get("range_on")))),
+        setting("Repeat a range", f"Loops ayahs {rng[0]}–{rng[1]} of this surah",
+                fenn.toggle("range:on", bool(p.get("range_on"))), "arrows-clockwise", ORANGE),
         line([caption("From"), fenn.text_input("range:from", str(rng[0]), hint="1", width=70),
               caption("to"), fenn.text_input("range:to", str(rng[1]), hint=str(total), width=70)],
              caption("Press Enter to set")),
     ]))
     blocks.append(card([
-        line([fenn.column([fenn.text("Play continuously"), caption("Moves on to the next ayah by itself")], gap=0)],
-             fenn.toggle("set:continuous", st["continuous"])),
-        line([fenn.column([fenn.text("Continue to the next surah"), caption("At the end of a surah")], gap=0)],
-             fenn.toggle("set:auto_next_surah", st["auto_next_surah"])),
+        setting("Play continuously", "Moves on to the next ayah by itself",
+                fenn.toggle("set:continuous", st["continuous"]), "repeat", GREEN),
+        setting("Continue to the next surah", "At the end of a surah",
+                fenn.toggle("set:auto_next_surah", st["auto_next_surah"]), "skip-forward", GREEN),
     ]))
     return page_root(c, "listen", blocks, keys=True, mini=False)   # one scroll position: the current ayah is always on top
 
@@ -637,7 +772,7 @@ def listen(c):
 
 def reciters(c):
     st = c.store.settings
-    blocks = [header("Reciters", "Streamed verse by verse, never downloaded in full", back=True)]
+    blocks = [header("Reciters", "Streamed verse by verse, never downloaded in full", icon="microphone-stage", back=True)]
     if c.errors.get("reciters"):
         blocks.append(banner("wifi-slash", "Couldn't load reciters", c.errors["reciters"],
                              action=fenn.button("retry:reciters", "Retry", icon="arrow-clockwise")))
@@ -649,7 +784,7 @@ def reciters(c):
     fav = st["reciter"] in st["fav_reciters"]
     if cur:
         blocks.append(card([
-            line([fenn.icon("microphone-stage", size=20, color="accent", fill=True),
+            line([badge("microphone-stage", GREEN, 38),
                   fenn.column([fenn.text(reciter_name(c, cur["id"]), bold=True),
                                caption(_reciter_detail(cur))], gap=0)],
                  fenn.button("rfav", "Unfavourite" if fav else "Favourite", icon="star")),
@@ -672,7 +807,7 @@ def reciters(c):
     if tr:
         blocks += [section("Translation audio", "translate"), fenn.list_view(items(tr))]
     if not shown:
-        blocks.append(note("No reciter matches that search."))
+        blocks.append(empty("microphone-stage", "No matches", "No reciter matches that search."))
     blocks.append(note("Audio streams from AlQuran Cloud (cdn.islamic.network) and Quran.com "
                        "(verses.quran.com, quranicaudio.com mirrors). All 114 surahs, verse by verse.", "faint"))
     return page_root(c, "reciters", blocks)
@@ -691,10 +826,9 @@ def _reciter_detail(r):
 
 def translations(c):
     st = c.store.settings
-    blocks = [header("Translations", "Pick up to 4 · shown under the Arabic", back=True),
-              card([line([fenn.column([fenn.text("Show translations"),
-                                       caption("Turn off for Arabic only")], gap=0)],
-                         fenn.toggle("set:show_translation", st["show_translation"]))])]
+    blocks = [header("Translations", "Pick up to 4 · shown under the Arabic", icon="translate", back=True),
+              card([setting("Show translations", "Turn off for Arabic only",
+                            fenn.toggle("set:show_translation", st["show_translation"]), "eye", BLUE)])]
     if c.errors.get("tr-editions"):
         blocks.append(banner("wifi-slash", "Couldn't load translations", c.errors["tr-editions"],
                              action=fenn.button("retry:tr-editions", "Retry", icon="arrow-clockwise")))
@@ -706,7 +840,7 @@ def translations(c):
         eds = [e for e in c.tr_editions if e["lang"] == code]
         if not eds:
             continue
-        rows = [section(lang, "translate")]
+        rows = [section(lang, "translate", count=len(eds))]
         for e in eds:
             rows.append(line([fenn.column([fenn.text(e["name"]), caption(e["id"])], gap=0)],
                              fenn.toggle(f"tr:{e['id']}", e["id"] in st["translations"])))
@@ -720,11 +854,11 @@ def translations(c):
 
 def search(c):
     sr = c.search_state
-    blocks = [header("Search", "Surah names, 2:255, Arabic words or translation words", back=True),
+    blocks = [header("Search", "Surah names, 2:255, Arabic words or translation words", icon="magnifying-glass", back=True),
               fenn.text_input("q", sr["q"], hint="Type, then press Enter to search the text", width=440, live=True)]
     q = sr["q"].strip()
     if not q:
-        blocks.append(note("Examples: Yaseen · 36 · 2:255 · mercy · or any Arabic word"))
+        blocks.append(empty("magnifying-glass", "Search the Quran", "Try Yaseen · 36 · 2:255 · mercy · or any Arabic word"))
         return page_root(c, "search", blocks)
     ref = api.parse_ref(q, c.surahs)
     if ref:
@@ -743,7 +877,7 @@ def search(c):
     elif sr["status"] == "done" and sr["results"] is not None:
         res = sr["results"]
         label = "Arabic text" if res["edition"] == api.SEARCH_AR_EDITION else c.edition_name(res["edition"])
-        blocks.append(section(f"{res['count']} ayahs in {label}", "magnifying-glass"))
+        blocks.append(section(f"Ayahs in {label}", "magnifying-glass", count=res["count"]))
         if res["matches"]:
             items = []
             for m in res["matches"]:
@@ -754,7 +888,7 @@ def search(c):
             if res["count"] > len(res["matches"]):
                 blocks.append(note(f"Showing the first {len(res['matches'])}. Add more words to narrow it down."))
         else:
-            blocks.append(note("No ayahs found."))
+            blocks.append(empty("magnifying-glass", "No ayahs found", "Try fewer or different words."))
     elif not ref and not names:
         blocks.append(note("Press Enter to search the Quran text"
                            + ("" if api.is_arabic(q) else f" in {c.edition_name(c.search_edition())}") + "."))
@@ -764,22 +898,22 @@ def search(c):
 # Bookmarks, notes and history ---------------------------------------------------------------
 
 def bookmarks(c):
-    blocks = [header("Saved", "Bookmarks, notes and favourites", back=True,
+    blocks = [header("Saved", "Bookmarks, notes and favourites", icon="bookmarks-simple", back=True,
                      right=fenn.button("nav:history", "History", icon="clock-counter-clockwise"))]
     bms = c.store.bookmarks()
     if not bms:
-        blocks.append(card([note("No bookmarks yet. Use the bookmark button on any ayah to save it here; "
-                                 "notes you add are kept with it.")]))
+        blocks.append(empty("bookmark-simple", "No bookmarks yet",
+                            "Tap the bookmark on any ayah to keep it here, with your notes."))
     else:
         items = []
         for s, a, text, _ in bms:
             items.append(fenn.item(f"go:{s}:{a}", f"{surah_name(c, s)} {s}:{a}",
                                    subtitle=("Note: " + text) if text else "Bookmarked ayah",
                                    icon="note" if text else "bookmark-simple"))
-        blocks += [section(f"Bookmarks ({len(bms)})", "bookmark-simple"), fenn.list_view(items)]
+        blocks += [section("Bookmarks", "bookmark-simple", count=len(bms)), fenn.list_view(items)]
     fav = c.store.library["fav_surahs"]
     if fav and c.surahs:
-        blocks += [section("Favourite surahs", "star"),
+        blocks += [section("Favourite surahs", "star", count=len(fav)),
                    fenn.list_view([_surah_item(c.surahs[n - 1]) for n in fav])]
     return page_root(c, "bookmarks", blocks)
 
@@ -798,15 +932,15 @@ def _when(t, now):
 
 def history(c, now):
     lib = c.store.library
-    blocks = [header("History", "Recent reading and listening", back=True,
+    blocks = [header("History", "Recent reading and listening", icon="clock-counter-clockwise", back=True,
                      right=fenn.button("hist:clear", "Clear", icon="trash"))]
     if lib["recent_played"]:
-        blocks += [section("Recently played", "headphones"), fenn.list_view([
+        blocks += [section("Recently played", "headphones", count=len(lib["recent_played"])), fenn.list_view([
             fenn.item(f"playfrom:{it['s']}:{it['a']}", f"{surah_name(c, it['s'])} {it['s']}:{it['a']}",
                       subtitle=f"{reciter_name(c, it['reciter'])} · {_when(it['t'], now)}", icon="play")
             for it in lib["recent_played"]])]
     if lib["recent_read"]:
-        blocks += [section("Recently read", "book-open-text"), fenn.list_view([
+        blocks += [section("Recently read", "book-open-text", count=len(lib["recent_read"])), fenn.list_view([
             fenn.item(f"go:{it['s']}:{it['a']}", f"{surah_name(c, it['s'])} {it['s']}:{it['a']}",
                       subtitle=_when(it["t"], now), icon="book-open")
             for it in lib["recent_read"]])]
@@ -817,14 +951,14 @@ def history(c, now):
                       subtitle=_when(it["t"], now), icon="headphones" if it["kind"] == "play" else "book-open")
             for it in lib["history"]])]
     if not (lib["recent_played"] or lib["recent_read"] or lib["history"]):
-        blocks.append(card([note("Nothing yet. Surahs you read or listen to show up here.")]))
+        blocks.append(empty("clock-counter-clockwise", "Nothing yet", "Surahs you read or listen to show up here."))
     return page_root(c, "history", blocks)
 
 
 def note_editor(c):
     s, a = c.note_target
     data = c.text.get(s)
-    blocks = [header(f"Note · {surah_name(c, s)} {s}:{a}", "Saved on this computer only", back=True)]
+    blocks = [header(f"Note · {surah_name(c, s)} {s}:{a}", "Saved on this computer only", icon="note-pencil", back=True)]
     if data and len(data["ayahs"]) >= a:
         blocks.append(card([arabic(data["ayahs"][a - 1], ARABIC_SIZES[c.store.settings["arabic_size"]])]))
     blocks.append(fenn.text_input("note:text", c.note_draft, hint="Write a note and press Enter to save",
@@ -841,56 +975,58 @@ def settings(c):
     st = c.store.settings
     used = c.cache.size() / (1024 * 1024)
     tr_names = ", ".join(c.edition_name(e) for e in st["translations"]) or "None"
-    blocks = [header("Settings", "Display, listening and storage", back=True)]
+    blocks = [header("Settings", "Display, listening and storage", icon="gear-six", back=True)]
     fonts = c.font_choices()
     labels = [f[0] for f in fonts]
     cur = next((i for i, f in enumerate(fonts) if f[1] == c.font_face()), len(fonts) - 1)
     sample = c.basmala_text
     blocks.append(card([
         section("Reading", "book-open-text"),
-        caption("Arabic font", "text", True), fenn.chips("set:arabic_font", labels, cur),
-        arabic(sample, ARABIC_SIZES[st["arabic_size"]], None, width=ARABIC_W) if sample else None,
-        caption("Arabic text size", "text", True), fenn.chips("set:arabic_size", ARABIC_SIZE_LABELS, st["arabic_size"]),
-        caption("Spacing", "text", True), fenn.chips("set:spacing", SPACINGS, st["spacing"]),
-        line([fenn.column([fenn.text("Follow the recitation"),
-                           caption("Moves the page to the ayah being recited")], gap=0)],
-             fenn.toggle("set:follow", st["follow"])),
-        line([fenn.column([fenn.text("Translations"), caption(tr_names if st["show_translation"] else "Hidden")], gap=0)],
-             fenn.button("nav:translations", "Choose", icon="translate")),
-    ]))
+        setting("Arabic font", "The script used for the Quran text", None, "text-aa", BLUE),
+        fenn.chips("set:arabic_font", labels, cur),
+        card([arabic(sample, ARABIC_SIZES[st["arabic_size"]], None, width=ARABIC_W - 30)], padding=10) if sample else None,
+        setting("Arabic text size", None, None, "text-t", BLUE),
+        fenn.chips("set:arabic_size", ARABIC_SIZE_LABELS, st["arabic_size"]),
+        setting("Spacing", None, None, "arrows-out-line-vertical", BLUE),
+        fenn.chips("set:spacing", SPACINGS, st["spacing"]),
+        fenn.divider(),
+        setting("Follow the recitation", "Moves the page to the ayah being recited",
+                fenn.toggle("set:follow", st["follow"]), "arrows-down-up", None),
+        setting("Translations", tr_names if st["show_translation"] else "Hidden",
+                fenn.button("nav:translations", "Choose", icon="translate"), "translate", BLUE),
+    ], gap=10))
     blocks.append(card([
         section("Listening", "headphones"),
-        line([fenn.column([fenn.text("Reciter"), caption(reciter_name(c, st["reciter"]))], gap=0)],
-             fenn.button("nav:reciters", "Change", icon="microphone-stage")),
-        caption("Speed", "text", True), fenn.chips("set:speed", SPEED_LABELS, st["speed"]),
-        line([fenn.column([fenn.text("Play continuously"), caption("Next ayah starts by itself")], gap=0)],
-             fenn.toggle("set:continuous", st["continuous"])),
-        line([fenn.column([fenn.text("Continue to the next surah"), caption("When a surah ends")], gap=0)],
-             fenn.toggle("set:auto_next_surah", st["auto_next_surah"])),
-        line([fenn.column([fenn.text("Recite Bismillah first"),
-                           caption("Before every surah except At-Tawbah")], gap=0)],
-             fenn.toggle("set:basmala_audio", st["basmala_audio"])),
-        line([fenn.column([fenn.text("Show on the notch while playing"),
-                           caption("A ring and the ayah (2:255) in Fenn's top pill")], gap=0)],
-             fenn.toggle("set:notch", st["notch"])),
-        line([fenn.column([fenn.text("Show on Fenn's taskbar"),
-                           caption("What's playing, with controls on click")], gap=0)],
-             fenn.toggle("set:taskbar", st["taskbar"])),
-    ]))
+        setting("Reciter", reciter_name(c, st["reciter"]),
+                fenn.button("nav:reciters", "Change", icon="microphone-stage"), "microphone-stage", GREEN),
+        setting("Speed", None, None, "gauge", GREEN),
+        fenn.chips("set:speed", SPEED_LABELS, st["speed"]),
+        fenn.divider(),
+        setting("Play continuously", "Next ayah starts by itself",
+                fenn.toggle("set:continuous", st["continuous"]), "repeat", GREEN),
+        setting("Continue to the next surah", "When a surah ends",
+                fenn.toggle("set:auto_next_surah", st["auto_next_surah"]), "skip-forward", GREEN),
+        setting("Recite Bismillah first", "Before every surah except At-Tawbah",
+                fenn.toggle("set:basmala_audio", st["basmala_audio"]), "sparkle", GOLD),
+        setting("Show on the notch while playing", "A ring and the ayah (2:255) in Fenn's top pill",
+                fenn.toggle("set:notch", st["notch"]), "circle-half", ROSE),
+        setting("Show on Fenn's taskbar", "What's playing, with controls on click",
+                fenn.toggle("set:taskbar", st["taskbar"]), "squares-four", ROSE),
+    ], gap=10))
     blocks.append(card([
         section("Storage", "hard-drives"),
-        line([fenn.column([fenn.text("Cache text and lists"),
-                           caption(f"{used:.1f} MB of {api.DEFAULT_CACHE_MB} MB used · audio is never stored")], gap=0)],
-             fenn.toggle("set:cache", st["cache"])),
-        line([fenn.button("cache:clear", "Clear cache", icon="broom")],
-             fenn.button("data:open", "Open data folder", icon="folder-open")),
-    ]))
+        setting("Cache text and lists", f"{used:.1f} MB of {api.DEFAULT_CACHE_MB} MB used · audio is never stored",
+                fenn.toggle("set:cache", st["cache"]), "database", TEAL),
+        fenn.grid(2, [fenn.button("cache:clear", "Clear cache", icon="broom", width=0),
+                      fenn.button("data:open", "Open data folder", icon="folder-open", width=0)], gap=6),
+    ], gap=10))
     blocks.append(card([
         section("Shortcuts and sources", "info"),
-        note("Space play/pause · Right/Left next/previous ayah · B bookmark · Esc back · "
-             "Ctrl+Alt+U opens Quran from anywhere."),
+        setting("Keyboard", "Space play/pause · Left/Right previous/next ayah · B bookmark · Esc back", None,
+                "keyboard", VIOLET),
+        setting("Open from anywhere", "Ctrl+Alt+U", None, "command", VIOLET),
         note("Text: Tanzil Uthmani (tanzil.net, CC BY 3.0, unchanged) via AlQuran Cloud, with Quran.com "
              "as a fallback. Translations: Tanzil.net. Audio: Islamic Network CDN and Quran.com, "
              "streamed for listening only.", "faint"),
-    ]))
+    ], gap=10))
     return page_root(c, "settings", blocks)

@@ -629,6 +629,10 @@ class Controller:
                 self.reader["start"] = a
                 self.store.mark_read(self.reader["s"], a)
             return self.draw()
+        if head == "plring":                         # the ring button is a canvas: only clicks count
+            if kind not in (None, "click"):
+                return
+            return self.retry() if parts[1] == "retry" else self.toggle_play()
         if head == "pl":
             action = parts[1]
             if action == "toggle":

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- A fresh look with colour and matching icons everywhere: tinted icon badges on every header, section and setting.
+- Reader: a header card for each surah (Meccan or Medinan icon, names, meaning, Play surah, favourite), and
+  each ayah number in a ring that fills while it is recited.
+- Home: side-by-side Continue reading and Resume listening cards, icons on Quick open, and Meccan/Medinan icons
+  in the surah list.
+- Listening mode, Saved, History, Search, Reciters and Translations: coloured section headers with counts, and
+  friendly empty states.
+- Player bar: Play-Pause inside a ring that fills as the ayah plays, the ayah reference on a pill and the surah's
+  Arabic name.
+- Taskbar popup and listening mode: a surah progress ring, a time bar, Previous / Play-Pause / Next as the main
+  buttons, and Stop and Open underneath.
+
 ## 1.2.0 (2026-12-03)
 
 ### Added

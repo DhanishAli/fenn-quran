@@ -197,22 +197,20 @@ def popup(c):
     s, a = p["s"], p["a"]
     meta = c.surah(s)
     data = c.text.get(s)
-    kids = [views.line([fenn.column([fenn.text(f"{s}. {meta['en']}" if meta else f"Surah {s}", bold=True),
-                                     views.caption(("Bismillah" if p.get("basmala") else f"Ayah {a}")
-                                                   + (f" · {_reciter(c, p['reciter'])}" if _reciter(c, p['reciter']) else ""))], gap=0)],
-                       views.arabic_name(meta["ar"], "body") if meta else None)]
+    total = c.ayah_count(s) or 0
+    where = "Bismillah" if p.get("basmala") else f"Ayah {a}" + (f" of {total}" if total else "")
+    who = _reciter(c, p["reciter"])
+    state = _state_word(c)
+    icon = {"Playing": "speaker-high", "Paused": "pause", "Loading": "circle-notch"}.get(state, "warning")
+    kids = [views.line([views.progress_ring(surah_progress(c), icon, 42, views.ORANGE if state == "Stopped" else None),
+                        fenn.column([fenn.text(f"{s}. {meta['en']}" if meta else f"Surah {s}", bold=True),
+                                     views.caption(where + (f" · {who}" if who else ""))], gap=0)],
+                       views.arabic_name(meta["ar"], "body", "accent") if meta else None, gap=10)]
     text = c.basmala_text if p.get("basmala") else (data["ayahs"][a - 1] if data and len(data["ayahs"]) >= a else None)
     if text:
-        kids.append(views.arabic(text, "title", "accent", width=ARABIC_IN_POPUP,
-                                 align="center" if p.get("basmala") else "end"))
-    frac = (p["pos"] / p["len"]) if p["len"] else 0
-    kids.append(fenn.column([
-        fenn.progress(min(1.0, frac), color="accent"),
-        views.line([views.caption(f"{views.mmss(p['pos'])} / {views.mmss(p['len'])}" if p["len"]
-                                  else _state_word(c))],
-                   views.caption(f"{round(surah_progress(c) * 100)}% of the surah")),
-    ], gap=4))
+        kids.append(views.card([views.arabic(text, "title", "accent", width=ARABIC_IN_POPUP - 24,
+                                             align="center" if p.get("basmala") else "end")], padding=10))
     if p["state"] == "error":
         kids.append(views.note(p.get("error") or "Playback stopped.", "orange"))
-    kids.append(_controls(c))
+    kids.append(views.player_controls(c, "bar:open", "Open", "arrow-square-out", "Open Quran"))
     return fenn.column(kids, gap=10), "Quran"

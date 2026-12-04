@@ -448,6 +448,23 @@ class Screens(unittest.TestCase):
         c.view = "search"
         self.assertEqual(walk(views.search(c)), [])
 
+    def test_ring_button(self):
+        c = self.c
+        c.play(2, 3)
+        c.on_audio({"type": "audio", "ev": "playing", "token": c.player["token"], "pos": 2500, "len": 5000})
+        ring = views.ring_button(c)
+        self.assertEqual(ring["id"], "plring:toggle")
+        arcs = [s for s in ring["shapes"] if s["type"] == "arc"]
+        self.assertEqual(arcs[0]["end"], 180)                          # half the ayah played
+        c.on_event({"type": "event", "id": "plring:toggle", "kind": "key", "value": {}})
+        self.assertNotIn(("pause",), c.engine.calls)                    # only clicks count
+        c.on_event({"type": "event", "id": "plring:toggle", "kind": "click", "value": {"x": 1, "y": 1}})
+        self.assertIn(("pause",), c.engine.calls)
+        import taskbar
+        view, _ = taskbar.popup(c)
+        self.assertIn("pl:toggle", json.dumps(view))
+        self.assertEqual(walk(view), [])
+
 
 class Playback(unittest.TestCase):
     def setUp(self):
