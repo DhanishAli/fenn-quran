@@ -23,13 +23,13 @@ ayah highlighted, add translations, and keep bookmarks with notes.
 
 | Home | Reader | Listening |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/page-home.png" width="270" alt="Home: search, continue reading, quick open, all surahs"> | <img src="docs/screenshots/page-reader.png" width="270" alt="Reader: Al-Furqaan with ayah cards in an Arabic font"> | <img src="docs/screenshots/page-listening.png" width="270" alt="Listening mode: controls on top, current ayah highlighted"> |
+| <img src="docs/screenshots/page-home.png" width="270" alt="Home: search, Continue reading and Resume listening cards, quick open, favourites, all surahs"> | <img src="docs/screenshots/page-reader.png" width="270" alt="Reader: Al-Furqaan header card, page controls and ayah cards in an Arabic font"> | <img src="docs/screenshots/page-listening.png" width="270" alt="Listening mode: progress ring, time bar, Previous / Pause / Next, Stop and Read, current ayah highlighted"> |
 
 **On Fenn's taskbar:** the recited ayah, a preview on hover, and controls on click.
 
 | Taskbar item and hover preview | Popup | Popup while reciting |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/taskbar-item-playing.png" width="111" alt="Taskbar item showing 25:2 Al-Furqaan"><br><br><img src="docs/screenshots/taskbar-preview.png" width="270" alt="Hover preview: surah, ayah, reciter and progress"> | <img src="docs/screenshots/taskbar-popup-idle.png" width="270" alt="Popup: continue reading, resume listening, open Quran"> | <img src="docs/screenshots/taskbar-popup-playing.png" width="270" alt="Popup while playing: current ayah and playback buttons"> |
+| <img src="docs/screenshots/taskbar-item-playing.png" width="99" alt="Taskbar item showing 25:2 Al-Furqaan"><br><br><img src="docs/screenshots/taskbar-preview.png" width="270" alt="Hover preview: surah, ayah, reciter and progress"> | <img src="docs/screenshots/taskbar-popup-idle.png" width="270" alt="Popup: continue reading, resume listening, open Quran"> | <img src="docs/screenshots/taskbar-popup-playing.png" width="270" alt="Popup while playing: progress ring, current ayah, time bar and playback buttons"> |
 
 ## Features
 
