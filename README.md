@@ -4,7 +4,7 @@ A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
 all 114 surahs in the Uthmani script, listen verse by verse with the recited
 ayah highlighted, add translations, and keep bookmarks with notes.
 
-- **Plugin size:** about 185 KB. No dependencies, nothing bundled: it runs on the
+- **Plugin size:** about 165 KB. No dependencies, nothing bundled: it runs on the
   Python that ships with Fenn and uses Windows' own audio playback (MCI).
 - **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
   use. After a minute idle the plugin gives unused memory back to Windows, so
@@ -19,11 +19,16 @@ ayah highlighted, add translations, and keep bookmarks with notes.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/notch-pill.png" width="148" alt="Notch pill showing a progress ring and 25:3"> | <img src="docs/screenshots/notch-tile-idle.png" width="135" alt="Quran tile: Al-Furqaan, continue reading"> | <img src="docs/screenshots/notch-tile-playing.png" width="135" alt="Quran tile while playing"> |
 
-**The plugin page:** search and surahs, the reader, and listening mode.
+**The plugin page:** search and surahs, the reader following the recitation, and listening mode.
 
 | Home | Reader | Listening |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/page-home.png" width="270" alt="Home: search, Continue reading and Resume listening cards, quick open, favourites, all surahs"> | <img src="docs/screenshots/page-reader.png" width="270" alt="Reader: Al-Furqaan header card, page controls and ayah cards in an Arabic font"> | <img src="docs/screenshots/page-listening.png" width="270" alt="Listening mode: progress ring, time bar, Previous / Pause / Next, Stop and Read, current ayah highlighted"> |
+| <img src="docs/screenshots/page-home.png" width="270" alt="Home: search, Continue reading and Resume listening cards, quick open and the list of all surahs"> | <img src="docs/screenshots/page-reader.png" width="270" alt="Reader while reciting Yaseen: the player bar, the surah header card, page controls, and ayah 36:12 highlighted"> | <img src="docs/screenshots/page-listening.png" width="270" alt="Listening mode: Ayah 13 of 83 with a progress ring, time bar, Previous / Pause / Next, Stop and Read, the current ayah highlighted and the next one below"> |
+
+**Settings:** text size and spacing, follow the recitation, translations, reciter,
+speed, cache, and an About card.
+
+<img src="docs/screenshots/page-settings.png" width="270" alt="Settings: storage options, the About card (Quran for Fenn, made by Dhaanis Ali, and a request to leave a review in Fenn's Plugins tab), and shortcuts and sources">
 
 **On Fenn's taskbar:** the recited ayah, a preview on hover, and controls on click.
 
