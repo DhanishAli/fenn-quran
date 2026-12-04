@@ -56,7 +56,8 @@ ayah highlighted, add translations, and keep bookmarks with notes.
   - repeat each ayah 2, 3, 5 times or forever, or loop a range of ayahs;
   - set a sleep timer (15/30/60 min or at the end of the surah).
 - **Sync:** the ayah being recited is highlighted, and the reading page follows
-  it. Listening mode shows the current ayah large, with the next ones under
+  it. Page ahead, jump or open another surah and it leaves you there; press play
+  to come back. Listening mode shows the current ayah large, with the next ones under
   it. Sync is exact because each ayah is its own audio file.
 - **Mini-player** at the top of every page: Play/Pause inside a ring that fills as
   the ayah plays, the surah and ayah ("Ayah 4 of 227 · reciter"), the reference on a
@@ -173,7 +174,7 @@ switch. With caching off, everything is fetched fresh each time.
 & "$env:LOCALAPPDATA\fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
 ```
 
-Offline (52 tests):
+Offline (56 tests):
 - the manifest, that every module compiles, and the package size;
 - right-to-left line breaking (exact text, reading order, fit);
 - every screen against Fenn's renderer rules (Arabic never mixed with Latin in

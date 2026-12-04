@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2026-12-04)
 
 ### Fixed
 - Reading ahead while listening: the page no longer jumps back to the recited ayah once you page, jump
