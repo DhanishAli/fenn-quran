@@ -636,10 +636,12 @@ class Playback(unittest.TestCase):
         c.view = "read"
         c.reader = {"s": 2, "start": 1}
         c.play(2, 4, allow_basmala=False)
+        gen0 = c.jump_gen
         c.on_event({"id": "jump", "kind": "submit", "value": "20"})      # read ahead
         self.end()
         self.assertEqual((c.player["a"], c.reader["start"]), (5, 20))
-        self.assertIn('"jump:1"', json.dumps(views.reader(c)))            # the box comes back empty
+        self.assertIn(f'"jump:{c.jump_gen}"', json.dumps(views.reader(c)))   # renamed: comes back empty
+        self.assertNotEqual(c.jump_gen, gen0)
         c.on_event({"id": "s:3", "kind": "click"})                      # open another surah
         self.end()
         self.assertEqual(c.reader["s"], 3)

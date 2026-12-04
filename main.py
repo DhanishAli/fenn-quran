@@ -91,7 +91,9 @@ class Controller:
         self.sleep_index = 0
         self.sleep_at = None
         self._followed = None                # (surah, ayah) last kept in view
-        self.jump_gen = 0                    # renames the "Go to ayah" box so it clears
+        # Renames the "Go to ayah" box so it clears. Fenn remembers a box's text by id even
+        # across plugin restarts, so each run starts from a different number.
+        self.jump_gen = int(time.time()) % 1000000
         self.search_state = {"q": "", "status": None, "results": None, "error": "", "token": 0}
         self.reciter_query = ""
         self.home_query = ""
