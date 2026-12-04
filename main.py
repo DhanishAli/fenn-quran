@@ -90,6 +90,8 @@ class Controller:
                        "pending": None, "resume": ses}
         self.sleep_index = 0
         self.sleep_at = None
+        self._followed = None                # (surah, ayah) last kept in view
+        self.jump_gen = 0                    # renames the "Go to ayah" box so it clears
         self.search_state = {"q": "", "status": None, "results": None, "error": "", "token": 0}
         self.reciter_query = ""
         self.home_query = ""
@@ -306,7 +308,7 @@ class Controller:
             return len(self.text[s]["ayahs"])
         return None
 
-    def play(self, s, a, allow_basmala=True):
+    def play(self, s, a, allow_basmala=True, forced=True):
         """Start reciting surah s from ayah a (with the Bismillah first when it applies)."""
         p = self.player
         rid = self.store.settings["reciter"]
@@ -320,7 +322,7 @@ class Controller:
         self.ensure_reciters()          # for the reciter's name in the taskbar popup and tile
         self._trim_memory()
         self._start_audio(s, a, basmala)
-        self._follow()
+        self._follow(forced)
         self.draw()
 
     def _start_audio(self, s, a, basmala):
@@ -430,7 +432,7 @@ class Controller:
             self._halt("Sleep timer: stopped at the end of the surah.")
             return
         if st["auto_next_surah"] and s < 114:
-            self.play(s + 1, 1)
+            self.play(s + 1, 1, forced=False)      # the page only follows if it was following
             return
         self._halt()
 
@@ -449,13 +451,23 @@ class Controller:
                            error=notice)
         self.draw()
 
-    def _follow(self):
-        """Keeps the reading page on the ayah being recited."""
+    def _follow(self, forced=False):
+        """Keeps the reading page on the ayah being recited.
+
+        Pressing play always brings the page to that ayah (forced). After that the
+        page only follows while the previously recited ayah is still on it: once
+        you page, jump or open another surah to read, it leaves you there.
+        """
         p = self.player
+        prev, self._followed = self._followed, (p["s"], p["a"])
         if not self.store.settings["follow"] or not p["s"]:
             return
-        if self.reader["s"] != p["s"]:
-            if self.view == "read":
+        r = self.reader
+        if not forced and (prev is None or r["s"] != prev[0]
+                           or not r["start"] <= prev[1] < r["start"] + PAGE_SIZE):
+            return
+        if r["s"] != p["s"]:
+            if self.view == "read" or not forced:
                 self.reader = {"s": p["s"], "start": 1}
                 self.ensure_text(p["s"])
             else:
@@ -619,11 +631,13 @@ class Controller:
                 self.reader["start"] = start
                 self.store.mark_read(self.reader["s"], start)
             return self.draw()
-        if eid == "jump" and kind == "submit":
+        if head == "jump" and kind == "submit":
+            # Fenn keeps a text box's contents after Enter; a new id gives an empty box.
+            self.jump_gen += 1
             try:
                 a = int(str(val).strip())
             except ValueError:
-                return
+                return self.draw()
             total = self.ayah_count(self.reader["s"]) or 1
             if 1 <= a <= total:
                 self.reader["start"] = a
@@ -665,7 +679,7 @@ class Controller:
             self.store.save_settings()
             p = self.player
             if p["s"] and p["state"] in ("playing", "loading", "paused"):
-                self.play(p["s"], p["a"], allow_basmala=False)
+                self.play(p["s"], p["a"], allow_basmala=False, forced=False)
             return self.draw()
         if eid == "rfav":
             self.store.toggle_fav_reciter(st["reciter"])

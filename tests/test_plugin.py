@@ -316,6 +316,42 @@ class HomeSearch(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class Credit(unittest.TestCase):
+    def test_author_and_review_request_are_shown(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            c = make_controller(tmp)
+            for view in (views.home(c), views.settings(c)):
+                raw = json.dumps(view, ensure_ascii=False)
+                self.assertIn("Made by Dhaanis Ali", raw)
+                self.assertIn("review in Fenn's Plugins tab", raw)
+            with open(os.path.join(ROOT, "plugin.toml"), "rb") as f:
+                self.assertEqual(tomllib.load(f)["author"], "Dhaanis Ali")
+        finally:
+            shutil.rmtree(tmp)
+
+
+class Network(unittest.TestCase):
+    def test_http_error_response_is_closed(self):
+        """An HTTP error (e.g. the 404 AlQuran Cloud sends for "no matches") must
+        not leave its connection open."""
+        import io
+        import urllib.error
+        body = io.BytesIO(b"{}")
+        err = urllib.error.HTTPError("https://x/", 404, "Not Found", {}, body)
+        real = urllib.request.urlopen
+        urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(err)
+        try:
+            tmp = tempfile.mkdtemp()
+            client = api.Client(api.Cache(tmp, enabled=False))
+            with self.assertRaises(api.ApiError):
+                client._fetch("https://x/")
+            self.assertTrue(body.closed)
+        finally:
+            urllib.request.urlopen = real
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class Cache(unittest.TestCase):
     def test_limit_and_clear(self):
         tmp = tempfile.mkdtemp()
@@ -594,6 +630,29 @@ class Playback(unittest.TestCase):
         self.assertEqual(c.reader["start"], 1)
         self.end()
         self.assertEqual(c.reader["start"], 11)        # ayah 11 left the page: it opens at the top
+
+    def test_follow_leaves_you_where_you_browsed(self):
+        c = self.c
+        c.view = "read"
+        c.reader = {"s": 2, "start": 1}
+        c.play(2, 4, allow_basmala=False)
+        c.on_event({"id": "jump", "kind": "submit", "value": "20"})      # read ahead
+        self.end()
+        self.assertEqual((c.player["a"], c.reader["start"]), (5, 20))
+        self.assertIn('"jump:1"', json.dumps(views.reader(c)))            # the box comes back empty
+        c.on_event({"id": "s:3", "kind": "click"})                      # open another surah
+        self.end()
+        self.assertEqual(c.reader["s"], 3)
+        c.on_event({"id": "play:3:2", "kind": "click"})                 # pressing play brings it back
+        self.assertEqual((c.reader["s"], c.reader["start"]), (3, 1))
+
+    def test_follow_into_next_surah(self):
+        c = self.c
+        c.view = "read"
+        c.reader = {"s": 3, "start": 1}
+        c.play(3, 7, allow_basmala=False)
+        self.end()
+        self.assertEqual((c.player["s"], c.reader["s"]), (4, 4))
 
     def test_toggle_pause_resume(self):
         c = self.c

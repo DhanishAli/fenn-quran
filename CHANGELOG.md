@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Reading ahead while listening: the page no longer jumps back to the recited ayah once you page, jump
+  or open another surah. It follows only while the recited ayah is still on screen; pressing play
+  brings you back.
+- The "Go to ayah" box empties after a jump instead of keeping the old number.
+- A network connection was left open whenever the Quran service answered with an error (for example
+  a search with no matches).
+
+### Added
+- "Made by Dhaanis Ali" and a request to review the plugin in Fenn's Plugins tab, in Settings → About
+  and at the bottom of the surah list. The manifest author is now "Dhaanis Ali".
+
 ## 1.3.0 (2026-12-04)
 
 ### Changed

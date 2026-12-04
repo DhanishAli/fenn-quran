@@ -153,11 +153,15 @@ def fav_star(s, fav):
                        tooltip="Favourite · click to remove" if fav else "Add to favourites")
 
 
+AUTHOR = "Dhaanis Ali"
+CREDIT = f"Made by {AUTHOR}"
+REVIEW = "Enjoying it? Please leave a review in Fenn's Plugins tab. It helps others find it."
+
 GOLD, GREEN, BLUE, ROSE, ORANGE, GREY = "#E3B341", "#3FB950", "#4EA8FF", "#E06C9F", "#F0883E", "#8B95A7"
 TEAL, VIOLET = "#2DBBA6", "#9D7CFF"
 SECTION_COLOURS = {"star": GOLD, "bookmark-simple": GOLD, "lightning": ORANGE, "list-bullets": BLUE,
                    "headphones": GREEN, "microphone-stage": GREEN, "translate": BLUE, "book-open-text": None,
-                   "clock-counter-clockwise": VIOLET, "magnifying-glass": BLUE, "hard-drives": TEAL, "info": VIOLET}
+                   "clock-counter-clockwise": VIOLET, "magnifying-glass": BLUE, "hard-drives": TEAL, "info": VIOLET, "heart": ROSE}
 
 
 def _tint(colour):
@@ -544,6 +548,7 @@ def home(c):
         blocks.append(fenn.list_view([_surah_item(c.surahs[n - 1], prefix="s") for n in lib["fav_surahs"]]))
     blocks.append(section("All surahs", "list-bullets", count=len(c.surahs)))
     blocks.append(fenn.list_view([_surah_item(s, selected=(s["n"] == c.reader["s"])) for s in c.surahs]))
+    blocks.append(note(f"{CREDIT} · {REVIEW}", "faint"))
     return page_root(c, "home", blocks)
 
 
@@ -672,7 +677,7 @@ def reader(c):
     end = min(total, start + PAGE_SIZE - 1)
     if total > PAGE_SIZE:
         blocks.append(line([caption(f"Ayahs {start}–{end} of {total}")],
-                           [fenn.text_input("jump", "", hint="Go to ayah", width=96),
+                           [fenn.text_input(f"jump:{c.jump_gen}", "", hint="Go to ayah", width=96),
                             fenn.button("page:prev", icon="caret-left", tooltip="Previous ayahs"),
                             fenn.button("page:next", icon="caret-right", tooltip="Next ayahs")], gap=6))
     if start == 1 and data.get("basmala") and c.basmala_text:
@@ -1046,6 +1051,12 @@ def settings(c):
                 fenn.toggle("set:cache", st["cache"]), "database", TEAL),
         fenn.grid(2, [fenn.button("cache:clear", "Clear cache", icon="broom", width=0),
                       fenn.button("data:open", "Open data folder", icon="folder-open", width=0)], gap=6),
+    ], gap=10))
+    blocks.append(card([
+        section("About", "heart"),
+        setting("Quran for Fenn", CREDIT, None, "book-open-text", ROSE),
+        setting("Enjoying it?", "Please leave a review in Fenn's Plugins tab. It helps others find it.",
+                None, "star", GOLD),
     ], gap=10))
     blocks.append(card([
         section("Shortcuts and sources", "info"),

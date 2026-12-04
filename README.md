@@ -192,6 +192,13 @@ Online (`$env:QURAN_ONLINE = "1"`):
 - all 44 reciters have audio for surahs 1 and 114;
 - search works.
 
+## Credits
+
+Made by **Dhaanis Ali**.
+
+Enjoying it? Please leave a review in Fenn's **Plugins** tab. It helps others find
+the plugin.
+
 ## Licence
 
 MIT. See [`LICENSE`](LICENSE). Quran text, translations, audio and `fenn.py`

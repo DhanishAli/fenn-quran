@@ -7,7 +7,7 @@ mode = "live"
 page_size = [600, 540]
 hotkey = "ctrl+alt+KeyU"
 description = "Read the complete Quran in Uthmani script and listen to verse-by-verse recitations with the playing ayah highlighted, translations, bookmarks and search. Audio is streamed, never bundled."
-author = "DhanishAli"
+author = "Dhaanis Ali"
 version = "1.3.0"
 
 [taskbar]

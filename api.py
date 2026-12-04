@@ -216,6 +216,9 @@ class Client:
                 with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
                     return json.loads(r.read().decode("utf-8"))
             except urllib.error.HTTPError as e:
+                # The error carries the open response (its body is never read here);
+                # close it, or the socket stays open until garbage collection.
+                e.close()
                 last_exc = e
                 if e.code not in (429, 500, 502, 503, 504):
                     break
