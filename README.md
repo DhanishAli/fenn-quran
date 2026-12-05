@@ -1,19 +1,73 @@
-# Quran for Fenn
+<p align="center">
+  <img src="docs/banner.png" alt="Quran for Fenn: Read. Listen. Right on your notch.">
+</p>
 
-![Quran for Fenn: Read. Listen. Right on your notch.](docs/banner.png)
+<p align="center">
+  <a href="https://fenn.click/plugins/quran"><b>Get it in Fenn</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/DhanishAli/fenn-quran/releases/latest"><b>Download</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
-all 114 surahs in the Uthmani script, listen verse by verse with the recited
-ayah highlighted, add translations, and keep bookmarks with notes.
+## Why you'll like it
 
-- **Plugin size:** about 165 KB. No dependencies, nothing bundled: it runs on the
-  Python that ships with Fenn and uses Windows' own audio playback (MCI).
-- **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
-  use. After a minute idle the plugin gives unused memory back to Windows, so
-  Task Manager shows about 2–4 MB. Private memory stays around 15–23 MB.
-- **Start-up:** the first view reaches Fenn about 0.3 s after launch.
+- **Beautiful Arabic.** All 114 surahs in the Uthmani script, drawn in a proper Arabic font.
+- **Listen verse by verse.** 44 reciters, with the recited ayah highlighted and followed.
+- **Understand as you read.** Translations right under each ayah.
+- **Pick up where you left off.** Bookmarks, notes, favourites and Continue reading.
+- **Tiny and light.** About 165 KB, no dependencies, audio streamed and never stored.
 
 ## A quick look
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/page-reader.png" alt="Reader while reciting Yaseen, with ayah 36:12 highlighted"></td>
+    <td width="33%"><img src="docs/screenshots/page-listening.png" alt="Listening mode: a progress ring, time bar and playback buttons"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/taskbar-popup-playing.png" alt="Taskbar popup while playing: the current ayah and playback buttons"></td>
+  </tr>
+  <tr>
+    <td align="center">Read along</td>
+    <td align="center">Listen</td>
+    <td align="center">On the taskbar</td>
+  </tr>
+</table>
+
+## Install
+
+**Easiest:** open [Quran on fenn.click](https://fenn.click/plugins/quran) and click **Install in Fenn**.
+
+**By hand:** download the ZIP from the [latest release](https://github.com/DhanishAli/fenn-quran/releases/latest) and extract it to `%APPDATA%\fenn\plugins\quran`. Fenn picks it up by itself.
+
+Nothing else to install: it runs on the Python that comes with Fenn.
+
+## Privacy
+
+The plugin sends no account details, key, tracking or analytics. Every request
+says `Fenn-Quran/1.0`.
+
+| What | Service | When |
+|---|---|---|
+| Surah list, Arabic text, translations, search | `api.alquran.cloud` | When you open a surah, turn on a translation or search |
+| Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com` | When you open Reciters or press play |
+| The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com` | While playing |
+| Text fallback | `api.quran.com` | Only if AlQuran Cloud is unreachable |
+
+Requests are spaced at least 0.25 s apart per host and retried once on
+busy or server errors.
+
+<details>
+<summary><b>More details</b>: every feature, more screenshots, files and tests</summary>
+
+### Cache
+
+Text, translations and lists are cached on disk, up to **10 MB** (the oldest
+used files go first). Audio is never written to disk: each ayah streams while
+it plays, and the next ayah opens ahead of time so recitation doesn't pause.
+Settings → Storage shows the cache size and has **Clear cache** and an on/off
+switch. With caching off, everything is fetched fresh each time.
+
+### More screenshots
 
 **In the notch:** the ayah being recited in the pill, and a tile that opens the plugin.
 
@@ -38,7 +92,7 @@ speed, cache, and an About card.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/taskbar-item-playing.png" width="99" alt="Taskbar item showing 25:2 Al-Furqaan"><br><br><img src="docs/screenshots/taskbar-preview.png" width="270" alt="Hover preview: surah, ayah, reciter and progress"> | <img src="docs/screenshots/taskbar-popup-idle.png" width="270" alt="Popup: continue reading, resume listening, open Quran"> | <img src="docs/screenshots/taskbar-popup-playing.png" width="270" alt="Popup while playing: progress ring, current ayah, time bar and playback buttons"> |
 
-## Features
+### Features
 
 - **Clear Arabic:** the Quran text is drawn in a proper Arabic font: Amiri Quran
   if it's installed, otherwise the best one available (Al Qalam, Amiri, Sakkal
@@ -90,7 +144,7 @@ speed, cache, and an About card.
 - **Keyboard** (reading and listening modes): Space play/pause, Right/Left
   next/previous ayah, B bookmark, Escape back. **Ctrl+Alt+U** opens the plugin.
 
-### Word-by-word highlighting
+#### Word-by-word highlighting
 
 Not included, on purpose. Fenn's renderer draws an Arabic text node as one
 right-to-left block and can't colour single words inside it. Splitting an
@@ -99,7 +153,7 @@ letter shapes. AlQuran Cloud also provides no word timings. So the plugin
 highlights whole verses, which it can do exactly, and does not fake word
 timing.
 
-## Notes on Fenn's renderer
+### Notes on Fenn's renderer
 
 These Fenn 0.7.0 behaviours were found while testing on screen, and the
 plugin works around each one:
@@ -128,7 +182,7 @@ plugin works around each one:
   Prayer Companion's next prayer) also sends one, Fenn appears to prefer the
   plugin that comes first in its module order.
 
-## Install
+### Install in detail
 
 1. Copy the `fenn-quran` folder (without `tests`) to
    `%APPDATA%\fenn\plugins\quran`.
@@ -137,30 +191,7 @@ plugin works around each one:
 
 Your settings, bookmarks and cache live in `%APPDATA%\fenn\plugin-data\quran\`.
 
-## What it uses online
-
-The plugin sends no account details, key, tracking or analytics. Every request
-says `Fenn-Quran/1.0`.
-
-| What | Service | When |
-|---|---|---|
-| Surah list, Arabic text, translations, search | `api.alquran.cloud` | When you open a surah, turn on a translation or search |
-| Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com` | When you open Reciters or press play |
-| The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com` | While playing |
-| Text fallback | `api.quran.com` | Only if AlQuran Cloud is unreachable |
-
-Requests are spaced at least 0.25 s apart per host and retried once on
-busy or server errors.
-
-### Cache
-
-Text, translations and lists are cached on disk, up to **10 MB** (the oldest
-used files go first). Audio is never written to disk: each ayah streams while
-it plays, and the next ayah opens ahead of time so recitation doesn't pause.
-Settings → Storage shows the cache size and has **Clear cache** and an on/off
-switch. With caching off, everything is fetched fresh each time.
-
-## Files
+### Files
 
 | File | Role |
 |---|---|
@@ -175,7 +206,7 @@ switch. With caching off, everything is fetched fresh each time.
 | `fenn.py` | Official Fenn plugin helper |
 | `tests/` | Test suite |
 
-## Tests
+### Tests
 
 ```powershell
 & "$env:LOCALAPPDATA\fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
@@ -199,6 +230,17 @@ Online (`$env:QURAN_ONLINE = "1"`):
 - the six main translations line up with the Arabic;
 - all 44 reciters have audio for surahs 1 and 114;
 - search works.
+
+### Size and speed
+
+- **Plugin size:** about 165 KB. No dependencies, nothing bundled: it runs on the
+  Python that ships with Fenn and uses Windows' own audio playback (MCI).
+- **Memory (measured):** about 42 MB while reciting and 24–29 MB right after
+  use. After a minute idle the plugin gives unused memory back to Windows, so
+  Task Manager shows about 2–4 MB. Private memory stays around 15–23 MB.
+- **Start-up:** the first view reaches Fenn about 0.3 s after launch.
+
+</details>
 
 ## Credits
 
