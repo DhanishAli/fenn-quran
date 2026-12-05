@@ -1,5 +1,7 @@
 # Quran for Fenn
 
+![Quran for Fenn: Read. Listen. Right on your notch.](docs/banner.png)
+
 A small, native Quran reader and recitation player for **Fenn 0.7.0**. Read
 all 114 surahs in the Uthmani script, listen verse by verse with the recited
 ayah highlighted, add translations, and keep bookmarks with notes.
