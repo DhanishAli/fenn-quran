@@ -123,6 +123,13 @@ def _reciter(c, rid):
 
 
 def preview(c):
+    """The hover card. Seen on screen in Fenn 0.7.0: a row placed straight in the preview's
+    root column is drawn taller than Fenn measures it, which cut off the card's bottom row.
+    So the rows sit one column in."""
+    return fenn.column([_preview(c)])
+
+
+def _preview(c):
     """Shown on hover: what's playing at a glance, or where you left off."""
     p = c.player
     if not _live(c):
@@ -154,8 +161,7 @@ def preview(c):
                      views.line([views.caption(state)],
                                 views.caption(f"{views.mmss(p['pos'])} / {views.mmss(p['len'])}" if p["len"]
                                               else f"{round(surah_progress(c) * 100)}% of the surah"))],
-                    gap=4),
-    ], gap=8)
+                    gap=4),    ], gap=8)
 
 
 def _start_card(icon, title, detail, button):

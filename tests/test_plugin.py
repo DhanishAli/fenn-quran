@@ -768,6 +768,8 @@ class TaskbarAndNotch(unittest.TestCase):
         variants.append(self.tb.popup(c)[0])                   # reciting
         for view in variants:
             self.assertEqual(buttons_in_cards(view), [])
+        # Fenn measures a row straight in the preview's root short and clips the card (reciting here).
+        self.assertNotIn("row", [k.get("type") for k in self.tb.preview(c)["children"]])
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
