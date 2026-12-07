@@ -1,8 +1,9 @@
 """Online data: Quran text, translations, reciters, audio URLs and search.
 
-Providers (both free, no key, checked 2026-12-03):
+Providers (all free, no key, checked 2026-12-08):
   - AlQuran Cloud  https://alquran.cloud/api        text, translations, audio editions, search
   - Quran.com v4   https://api.quran.com/api/v4     extra reciters (with style), text fallback
+  - QuranEnc       https://quranenc.com/en/home#devs_api   more translations, versioned
 
 Everything goes through `Client.get_json`, which serialises requests, spaces
 them out (rate limits), retries once and keeps a size-capped disk cache. Only
@@ -25,6 +26,7 @@ UA = "Fenn-Quran/1.0"
 AQ = "https://api.alquran.cloud/v1"
 QC = "https://api.quran.com/api/v4"
 QC_AUDIO = "https://verses.quran.com/"
+QE = "https://quranenc.com/api/v1"
 TEXT_EDITION = "quran-uthmani"          # Tanzil Uthmani text, served by AlQuran Cloud
 SEARCH_AR_EDITION = "quran-simple-clean"  # Tanzil text without diacritics, used only to search
 DEFAULT_CACHE_MB = 10
@@ -244,13 +246,38 @@ class Client:
         return self.get_json(f"{AQ}/surah", "surahs:v1", 30 * 86400, tf)
 
     def translation_editions(self):
-        """[{id, lang, name, by}] for the languages in TRANSLATION_LANGS."""
+        """[{id, lang, name, native}] for the languages in TRANSLATION_LANGS, from both
+        providers. QuranEnc ids start with "qe:" and also carry "version"."""
         def tf(raw):
             return [{"id": e["identifier"], "lang": e["language"], "name": e["englishName"],
                      "native": e["name"]}
                     for e in raw["data"] if e["language"] in TRANSLATION_LANG_CODES
                     and e.get("format") == "text"]
-        return self.get_json(f"{AQ}/edition?type=translation", "tr-editions:v1", 7 * 86400, tf)
+        # shortcut: if one provider fails, its list stays missing until the plugin restarts
+        out, error = [], None
+        for load in (lambda: self.get_json(f"{AQ}/edition?type=translation", "tr-editions:v1", 7 * 86400, tf),
+                     self.qe_editions):
+            try:
+                out += load()
+            except ApiError as e:
+                error = e
+        if not out and error:
+            raise error
+        return out
+
+    def qe_editions(self):
+        """QuranEnc's list, rechecked daily so a new version of a translation is noticed."""
+        def tf(raw):
+            return [{"id": "qe:" + t["key"], "lang": t["language_iso_code"], "native": "",
+                     "name": t["title"].split(" - ", 1)[-1], "version": t["version"]}
+                    for t in raw["translations"] if t["language_iso_code"] in TRANSLATION_LANG_CODES]
+        try:
+            return self.get_json(f"{QE}/translations/list", "qe-editions:v1", 86400, tf)
+        except ApiError:
+            old = self.cache.get("qe-editions:v1")     # offline: the last list still works
+            if old is None:
+                raise
+            return old
 
     def reciters(self):
         """Every verse-by-verse reciter from both providers, as
@@ -328,9 +355,27 @@ class Client:
         return self.get_json(f"{QC}/quran/verses/uthmani?chapter_number={n}", f"text-qc:{n}:v1", None, tf)
 
     def translation(self, n, edition):
+        """[text per ayah]. For QuranEnc: {"version", "ayahs"}, where an ayah with
+        footnotes is [text, footnotes], both exactly as published."""
+        if edition.startswith("qe:"):
+            return self._qe_translation(n, edition)
+
         def tf(raw):
             return [a["text"].replace("﻿", "").strip() for a in raw["data"]["ayahs"]]
         return self.get_json(f"{AQ}/surah/{n}/{urllib.parse.quote(edition)}", f"tr:{edition}:{n}:v1", None, tf)
+
+    def _qe_translation(self, n, edition):
+        version = next((e["version"] for e in self.qe_editions() if e["id"] == edition), None)
+        if version is None:
+            raise ApiError("Not available from the provider.")
+
+        def tf(raw):
+            rows = sorted(raw["result"], key=lambda r: int(r["aya"]))
+            return {"version": version, "ayahs": [[r["translation"], r["footnotes"]] if r.get("footnotes")
+                                                  else r["translation"] for r in rows]}
+        key = urllib.parse.quote(edition[3:])
+        # The version is in the cache key, so a new release is fetched again.
+        return self.get_json(f"{QE}/translation/sura/{key}/{n}", f"tr:{edition}:{n}:{version}", None, tf)
 
     # Audio -------------------------------------------------------------------------
 

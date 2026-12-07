@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Translations from QuranEnc.com, as a second group on the Translations screen, with footnotes and
+  the source, name and version shown where they appear.
+
 ## 1.3.4 (2026-12-07)
 
 ### Fixed

@@ -73,6 +73,21 @@ def note(value, color="dim"):
     return fenn.text(value, size="small", color=color, wrap=True)
 
 
+def _paragraph(value, color):
+    # note() treats any Arabic as right-to-left, which would flip an English footnote that quotes it.
+    letters = [ch for ch in value if ch.isalpha()]
+    if 2 * sum(api.is_arabic(ch) for ch in letters) < len(letters):
+        return fenn.text(value, size="small", color=color, wrap=True)
+    return note(value, color)
+
+
+def translation_nodes(value, color):
+    """One ayah's translation; QuranEnc ones may come as [text, footnotes]."""
+    text, footnotes = value if isinstance(value, list) else (value, "")
+    return ([_paragraph(p, color) for p in text.splitlines() if p.strip()]
+            + [_paragraph(p, "faint") for p in footnotes.splitlines() if p.strip()])
+
+
 def card(children, gap=8, padding=12):
     return fenn.card([c for c in children if c is not None], padding=padding, gap=gap)
 
@@ -599,7 +614,7 @@ def _ayah_card(c, s, a, text, translations, active):
     kids = [line(left, buttons, gap=4),
             arabic(text, ARABIC_SIZES[st["arabic_size"]], "accent" if active else None)]
     for value in translations:
-        kids.append(note(value, "text" if active else "dim"))
+        kids += translation_nodes(value, "text" if active else "dim")
     if note_text:
         kids.append(note("Note: " + note_text, "yellow"))
     return card(kids, gap=inner, padding=pad)
@@ -685,6 +700,8 @@ def reader(c):
         blocks.append(arabic(c.basmala_text, ARABIC_SIZES[st["arabic_size"]],
                              "accent" if active else "dim", align="center"))
     trs = c.active_translations(s) if st["show_translation"] else []
+    if st["show_translation"]:
+        blocks += [note(credit, "faint") for credit in c.quranenc_credits(s)]
     ayahs = []
     for a in range(start, end + 1):
         lines = [t[a - 1] for t in trs if t and len(t) >= a]
@@ -754,7 +771,9 @@ def listen(c):
                     arabic(data["ayahs"][a - 1], size, "accent")]
             for t in trs:
                 if t and len(t) >= a:
-                    kids.append(note(t[a - 1], "text"))
+                    kids += translation_nodes(t[a - 1], "text")
+            if st["show_translation"]:
+                kids += [note(credit, "faint") for credit in c.quranenc_credits(s)]
             blocks.append(card(kids, padding=14))
         nxt = [n for n in range(a + (0 if p.get("basmala") else 1), min(len(data["ayahs"]), a + 2) + 1)]
         for n in nxt:
@@ -868,17 +887,22 @@ def translations(c):
     if c.tr_editions is None:
         blocks.append(loading("Loading translations…"))
         return page_root(c, "translations", blocks)
-    for code, lang in api.TRANSLATION_LANGS:
-        eds = [e for e in c.tr_editions if e["lang"] == code]
-        if not eds:
-            continue
-        rows = [section(lang, "translate", count=len(eds))]
-        for e in eds:
-            rows.append(line([fenn.column([fenn.text(e["name"]), caption(e["id"])], gap=0)],
-                             fenn.toggle(f"tr:{e['id']}", e["id"] in st["translations"])))
-        blocks.append(card(rows))
-    blocks.append(note("Translations are published by Tanzil.net and served by AlQuran Cloud. "
-                       "Each one is shown exactly as published, with its translator's name.", "faint"))
+    for enc, source in ((False, "Tanzil.net, served by AlQuran Cloud"), (True, "QuranEnc.com")):
+        mine = [e for e in c.tr_editions if e["id"].startswith("qe:") == enc]
+        if mine:
+            blocks.append(caption(f"From {source}", "accent", True))
+        for code, lang in api.TRANSLATION_LANGS:
+            eds = [e for e in mine if e["lang"] == code]
+            if not eds:
+                continue
+            rows = [section(lang, "translate", count=len(eds))]
+            for e in eds:
+                sub = f"QuranEnc.com · version {e['version']}" if enc else e["id"]
+                rows.append(line([fenn.column([fenn.text(e["name"]), caption(sub)], gap=0)],
+                                 fenn.toggle(f"tr:{e['id']}", e["id"] in st["translations"])))
+            blocks.append(card(rows))
+    blocks.append(note("Each translation is shown exactly as published, with its translator's or publisher's "
+                       "name. Search does not cover the QuranEnc ones.", "faint"))
     return page_root(c, "translations", blocks)
 
 
@@ -1064,7 +1088,7 @@ def settings(c):
                 "keyboard", VIOLET),
         setting("Open from anywhere", "Ctrl+Alt+U", None, "command", VIOLET),
         note("Text: Tanzil Uthmani (tanzil.net, CC BY 3.0, unchanged) via AlQuran Cloud, with Quran.com "
-             "as a fallback. Translations: Tanzil.net. Audio: Islamic Network CDN and Quran.com, "
+             "as a fallback. Translations: Tanzil.net and QuranEnc.com. Audio: Islamic Network CDN and Quran.com, "
              "streamed for listening only.", "faint"),
     ], gap=10))
     return page_root(c, "settings", blocks)

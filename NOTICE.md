@@ -29,6 +29,11 @@ AlQuran Cloud. They are shown unchanged, with the translator's name. Tanzil
 allows them for non-commercial use, with attribution. Check each translation's
 terms on tanzil.net before any commercial use.
 
+QuranEnc translations come from https://quranenc.com through its API. Their terms:
+used without changes, "Source: QuranEnc.com" shown with the translation name and
+version number where the text appears, free for users, and errors reported to
+them instead of corrected here. The plugin shows them with their footnotes.
+
 ## Audio
 
 Recitations are **streamed** while you listen. No audio is packaged with the
@@ -47,6 +52,9 @@ websites do. It does not redistribute them.
   translations, audio editions, search. Free, no key.
 - Quran.com API v4 (https://api-docs.quran.com): extra reciters and their
   styles, and the text fallback. Free, no key.
+
+- QuranEnc API (https://quranenc.com/en/home#devs_api): more translations. Free,
+  no key.
 
 ## References studied
 

@@ -75,6 +75,7 @@ class Controller:
         self.tr_editions = None
         self.text = {}                       # surah -> {"ayahs", "basmala", "sajda", "source"}
         self.trans = {}                      # (edition, surah) -> [text]
+        self.tr_versions = {}                # (QuranEnc edition, surah) -> version of that text
         self.urls = {}                       # (reciter, surah) -> [[url...]]
         self.basmala_text = None
         self.errors = {}
@@ -136,16 +137,27 @@ class Controller:
         return [(self.edition_name(ed), self.errors[f"tr:{ed}:{s}"])
                 for ed in self.store.settings["translations"] if self.errors.get(f"tr:{ed}:{s}")]
 
+    def quranenc_credits(self, s):
+        """The credit QuranEnc asks for, one per chosen translation of theirs."""
+        out = []
+        for ed in self.store.settings["translations"]:
+            if ed.startswith("qe:") and (ed, s) in self.tr_versions:
+                out.append(f"Source: QuranEnc.com · {self.edition_name(ed)} · version {self.tr_versions[(ed, s)]}")
+        return out
+
     def search_edition(self):
-        trs = self.store.settings["translations"]
+        # QuranEnc has no search here, so search uses the first translation that has one.
+        trs = [t for t in self.store.settings["translations"] if not t.startswith("qe:")]
         return trs[0] if trs else "en.sahih"
 
     def attribution(self, s):
         data = self.text.get(s) or {}
         parts = ["Arabic: " + data.get("source", "Tanzil Uthmani")]
-        if self.store.settings["show_translation"] and self.store.settings["translations"]:
-            parts.append("Translation: " + ", ".join(self.edition_name(e) for e in self.store.settings["translations"])
-                         + " (Tanzil.net via AlQuran Cloud)")
+        if self.store.settings["show_translation"]:
+            tanzil = [self.edition_name(e) for e in self.store.settings["translations"] if not e.startswith("qe:")]
+            if tanzil:
+                parts.append("Translation: " + ", ".join(tanzil) + " (Tanzil.net via AlQuran Cloud)")
+            parts += self.quranenc_credits(s)
         return " · ".join(parts)
 
     def font_choices(self):
@@ -204,7 +216,9 @@ class Controller:
             self.tr_editions = data
             valid = {e["id"] for e in data}
             st = self.store.settings
-            kept = [t for t in st["translations"] if t in valid]
+            # Only drop a choice when its provider's list arrived without it.
+            got = {e.startswith("qe:") for e in valid}
+            kept = [t for t in st["translations"] if t in valid or t.startswith("qe:") not in got]
             if kept != st["translations"]:
                 st["translations"] = kept
                 self.store.save_settings()
@@ -215,7 +229,10 @@ class Controller:
                 self.basmala_text = data["ayahs"][0]
             self._trim_memory()
         elif key.startswith("tr:"):
-            _, ed, s = key.split(":")
+            ed, s = key[3:].rsplit(":", 1)
+            if isinstance(data, dict):
+                self.tr_versions[(ed, int(s))] = data["version"]
+                data = data["ayahs"]
             self.trans[(ed, int(s))] = data
             self._trim_memory()
         elif key.startswith("au:"):
@@ -237,7 +254,8 @@ class Controller:
             self.bg(f"text:{s}", lambda: self.client.surah_text(s))
         if self.basmala_text is None and 1 not in self.text:
             self.bg("text:1", lambda: self.client.surah_text(1))
-        if self.store.settings["show_translation"]:
+        if self.store.settings["show_translation"] and self.store.settings["translations"]:
+            self.ensure_editions()          # translator names for the credit lines
             for ed in self.store.settings["translations"]:
                 if (ed, s) not in self.trans:
                     self.bg(f"tr:{ed}:{s}", lambda ed=ed: self.client.translation(s, ed))

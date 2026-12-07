@@ -145,6 +145,47 @@ def walk(node, parent=None, problems=None, path="root"):
     return problems
 
 
+class QuranEnc(unittest.TestCase):
+    LIST = {"translations": [{"key": "english_x", "language_iso_code": "en", "version": "1.2.3",
+                              "title": "English Translation - Some Center"}]}
+    SURA = {"result": [{"aya": "2", "translation": "two", "footnotes": ""},
+                       {"aya": "1", "translation": "one[1]", "footnotes": "[1] foot"}]}
+
+    def test_text_footnotes_version_and_credit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            client = api.Client(api.Cache(tmp))
+            client._fetch = lambda url: self.LIST if "list" in url else self.SURA
+            data = client.translation(2, "qe:english_x")
+            self.assertEqual(data, {"version": "1.2.3", "ayahs": [["one[1]", "[1] foot"], "two"]})
+            c = make_controller(tmp)
+            c.tr_editions = c.tr_editions + client.qe_editions()
+            c.store.settings["translations"] = ["qe:english_x"]
+            c.draw = lambda *a: None
+            c.on_bg({"key": "tr:qe:english_x:2", "data": data})
+            credit = "Source: QuranEnc.com · Some Center · version 1.2.3"
+            self.assertEqual(c.quranenc_credits(2), [credit])
+            self.assertIn(credit, c.attribution(2))
+            c.reader.update(s=2, start=1)
+            for view in (views.reader(c), views.translations(c)):
+                self.assertEqual(walk(view), [])
+            shown = str(views.reader(c))
+            self.assertIn(credit, shown)
+            self.assertIn("[1] foot", shown)
+            self.assertEqual(c.search_edition(), "en.sahih")
+
+    def test_english_quoting_arabic_stays_left_to_right(self):
+        node, = views.translation_nodes("The word نص means text here", "dim")
+        self.assertTrue(node.get("wrap"))
+
+    def test_failed_list_keeps_the_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = make_controller(tmp)
+            c.draw = lambda *a: None
+            c.store.settings["translations"] = ["en.sahih", "qe:english_x"]
+            c.on_bg({"key": "tr-editions", "data": list(c.tr_editions)})
+            self.assertEqual(c.store.settings["translations"], ["en.sahih", "qe:english_x"])
+
+
 class Manifest(unittest.TestCase):
     def test_manifest(self):
         with open(os.path.join(ROOT, "plugin.toml"), "rb") as f:

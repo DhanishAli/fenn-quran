@@ -49,6 +49,7 @@ says `Fenn-Quran/1.0`.
 | What | Service | When |
 |---|---|---|
 | Surah list, Arabic text, translations, search | `api.alquran.cloud` | When you open a surah, turn on a translation or search |
+| QuranEnc translation list and text | `quranenc.com` | When translations are on or you open the translation list |
 | Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com` | When you open Reciters or press play |
 | The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com` | While playing |
 | Text fallback | `api.quran.com` | Only if AlQuran Cloud is unreachable |
@@ -134,7 +135,8 @@ speed, cache, and an About card.
   reference. Both can be turned off under Settings.
 - **Translations:** pick up to 4 from English, Tamil, Urdu, Malayalam, Hindi,
   Indonesian, Bengali, Turkish, French and Malay, using the editions that
-  AlQuran Cloud currently publishes.
+  AlQuran Cloud and [QuranEnc.com](https://quranenc.com) currently publish. QuranEnc
+  ones show their footnotes and version number, and search does not cover them.
 - **Saved:** bookmarks with personal notes, favourite surahs and reciters,
   last-read position, resume listening, recently read and played, and a
   timeline.
