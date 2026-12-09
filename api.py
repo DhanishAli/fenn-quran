@@ -4,6 +4,7 @@ Providers (all free, no key, checked 2026-12-08):
   - AlQuran Cloud  https://alquran.cloud/api        text, translations, audio editions, search
   - Quran.com v4   https://api.quran.com/api/v4     extra reciters (with style), text fallback
   - QuranEnc       https://quranenc.com/en/home#devs_api   more translations, versioned
+  - EveryAyah      https://everyayah.com                   one MP3 per ayah, for the reciters in EA_RECITERS
 
 Everything goes through `Client.get_json`, which serialises requests, spaces
 them out (rate limits), retries once and keeps a size-capped disk cache. Only
@@ -27,6 +28,9 @@ AQ = "https://api.alquran.cloud/v1"
 QC = "https://api.quran.com/api/v4"
 QC_AUDIO = "https://verses.quran.com/"
 QE = "https://quranenc.com/api/v1"
+EA = "https://everyayah.com/data"
+# EveryAyah reciters we offer: folder -> name. One is offered only if EveryAyah's own list still has it.
+EA_RECITERS = {"Yasser_Ad-Dussary_128kbps": "Yasser ad-Dussary"}
 TEXT_EDITION = "quran-uthmani"          # Tanzil Uthmani text, served by AlQuran Cloud
 SEARCH_AR_EDITION = "quran-simple-clean"  # Tanzil text without diacritics, used only to search
 DEFAULT_CACHE_MB = 10
@@ -312,11 +316,29 @@ class Client:
             out += self.get_json(f"{QC}/resources/recitations", "qc-reciters:v1", 7 * 86400, tf_qc)
         except ApiError as e:
             errors.append(str(e))
+        try:
+            have = self.ea_list()["reciters"]
+            out += [{"id": "ea:" + f, "name": n, "style": None, "lang": "ar", "alt": False,
+                     "kind": "recitation", "bitrate": have[f]}
+                    for f, n in EA_RECITERS.items() if f in have]
+        except ApiError as e:
+            errors.append(str(e))
         if not out:
             raise ApiError(errors[0] if errors else "No reciters available.")
+        names = {"aq:": "AlQuran Cloud", "qc:": "Quran.com", "ea:": "EveryAyah"}
         for r in out:
-            r["provider"] = "AlQuran Cloud" if r["id"].startswith("aq:") else "Quran.com"
+            r["provider"] = names[r["id"][:3]]
         return out
+
+    def ea_list(self):
+        """EveryAyah's list: {"counts": [ayahs per surah], "reciters": {folder: bitrate}}."""
+        def tf(raw):
+            counts = raw["ayahCount"]
+            if len(counts) != 114:
+                raise ApiError("The reciter list from the provider is incomplete.")
+            return {"counts": counts, "reciters": {r["subfolder"]: r.get("bitrate", "")
+                                                   for k, r in raw.items() if k != "ayahCount"}}
+        return self.get_json(f"{EA}/recitations.js", "ea-list:v1", 7 * 86400, tf)
 
     # Text ------------------------------------------------------------------------
 
@@ -399,6 +421,13 @@ class Client:
                 return [[_qc_url(f["url"])] for f in files]
             return self.get_json(f"{QC}/recitations/{rid}/by_chapter/{n}?per_page=300",
                                  f"au-qc:{rid}:{n}:v1", 3 * 86400, tf)
+        if reciter_id.startswith("ea:"):
+            folder = reciter_id[3:]
+            data = self.ea_list()
+            if folder not in data["reciters"]:
+                raise ApiError("Not available from the provider.")
+            return [[f"{EA}/{urllib.parse.quote(folder)}/{n:03d}{a:03d}.mp3"]
+                    for a in range(1, data["counts"][n - 1] + 1)]
         raise ApiError("Unknown reciter.")
 
     # Search --------------------------------------------------------------------------

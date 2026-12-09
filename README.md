@@ -50,8 +50,8 @@ says `Fenn-Quran/1.0`.
 |---|---|---|
 | Surah list, Arabic text, translations, search | `api.alquran.cloud` | When you open a surah, turn on a translation or search |
 | QuranEnc translation list and text | `quranenc.com` | When translations are on or you open the translation list |
-| Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com` | When you open Reciters or press play |
-| The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com` | While playing |
+| Reciter list and audio addresses | `api.alquran.cloud`, `api.quran.com`, `everyayah.com` | When you open Reciters or press play |
+| The audio itself (streamed) | `cdn.islamic.network`, `verses.quran.com`, `mirrors.quranicaudio.com`, `everyayah.com` | While playing |
 | Text fallback | `api.quran.com` | Only if AlQuran Cloud is unreachable |
 
 Requests are spaced at least 0.25 s apart per host and retried once on

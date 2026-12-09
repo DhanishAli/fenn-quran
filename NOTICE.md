@@ -41,6 +41,7 @@ plugin or kept on disk by it:
 
 - AlQuran Cloud / Islamic Network CDN (`cdn.islamic.network`)
 - Quran.com (`verses.quran.com`, `mirrors.quranicaudio.com`)
+- EveryAyah.com (`everyayah.com`): Yasser ad-Dussary
 
 The recordings belong to their reciters and publishers. The plugin plays
 them from the addresses each provider's API returns, the same way their own
@@ -50,6 +51,7 @@ websites do. It does not redistribute them.
 
 - AlQuran Cloud API (https://alquran.cloud/api): surah list, text,
   translations, audio editions, search. Free, no key.
+- EveryAyah (https://everyayah.com): the reciter list and one MP3 per ayah. Free, no key.
 - Quran.com API v4 (https://api-docs.quran.com): extra reciters and their
   styles, and the text fallback. Free, no key.
 

@@ -72,7 +72,7 @@ def clean_settings(raw):
     tr = raw.get("translations")
     if isinstance(tr, list):
         s["translations"] = [t for t in tr if isinstance(t, str) and 0 < len(t) < 60][:4]
-    if isinstance(raw.get("reciter"), str) and raw["reciter"][:3] in ("aq:", "qc:"):
+    if isinstance(raw.get("reciter"), str) and raw["reciter"][:3] in ("aq:", "qc:", "ea:"):
         s["reciter"] = raw["reciter"]
     fav = raw.get("fav_reciters")
     if isinstance(fav, list):

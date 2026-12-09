@@ -859,8 +859,9 @@ def reciters(c):
         blocks += [section("Translation audio", "translate"), fenn.list_view(items(tr))]
     if not shown:
         blocks.append(empty("microphone-stage", "No matches", "No reciter matches that search."))
-    blocks.append(note("Audio streams from AlQuran Cloud (cdn.islamic.network) and Quran.com "
-                       "(verses.quran.com, quranicaudio.com mirrors). All 114 surahs, verse by verse.", "faint"))
+    blocks.append(note("Audio streams from AlQuran Cloud (cdn.islamic.network), Quran.com "
+                       "(verses.quran.com, quranicaudio.com mirrors) and EveryAyah.com. "
+                       "All 114 surahs, verse by verse.", "faint"))
     return page_root(c, "reciters", blocks)
 
 
@@ -869,6 +870,8 @@ def _reciter_detail(r):
                                "Translation · " + api.LANG_NAMES.get(r["lang"], r["lang"]))]
     if r["id"].startswith("aq:"):
         bits.append("Up to 128 kbps, with a 64 kbps fallback")
+    elif r.get("bitrate"):
+        bits.append(r["bitrate"].replace("kbps", " kbps"))
     bits.append(r["provider"])
     return " · ".join(bits)
 
@@ -1088,7 +1091,7 @@ def settings(c):
                 "keyboard", VIOLET),
         setting("Open from anywhere", "Ctrl+Alt+U", None, "command", VIOLET),
         note("Text: Tanzil Uthmani (tanzil.net, CC BY 3.0, unchanged) via AlQuran Cloud, with Quran.com "
-             "as a fallback. Translations: Tanzil.net and QuranEnc.com. Audio: Islamic Network CDN and Quran.com, "
+             "as a fallback. Translations: Tanzil.net and QuranEnc.com. Audio: Islamic Network CDN, Quran.com and EveryAyah.com, "
              "streamed for listening only.", "faint"),
     ], gap=10))
     return page_root(c, "settings", blocks)

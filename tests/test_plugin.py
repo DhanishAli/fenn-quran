@@ -186,6 +186,37 @@ class QuranEnc(unittest.TestCase):
             self.assertEqual(c.store.settings["translations"], ["en.sahih", "qe:english_x"])
 
 
+class EveryAyah(unittest.TestCase):
+    LIST = {"ayahCount": [7, 286] + [3] * 112,
+            "67": {"subfolder": "Yasser_Ad-Dussary_128kbps", "name": "x", "bitrate": "128kbps"}}
+
+    def client(self, tmp):
+        client = api.Client(api.Cache(tmp))
+        client._fetch = lambda url: self.LIST if url.endswith("recitations.js") else {"data": [{"identifier": "ar.x", "language": "ar", "englishName": "X", "format": "audio"}], "recitations": []}
+        return client
+
+    def test_reciter_and_one_file_per_ayah(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            client = self.client(tmp)
+            r, = [r for r in client.reciters() if r["id"].startswith("ea:")]
+            self.assertEqual((r["name"], r["provider"], r["bitrate"]), ("Yasser ad-Dussary", "EveryAyah", "128kbps"))
+            urls = client.audio_urls(r["id"], 2)
+            self.assertEqual(len(urls), 286)
+            self.assertEqual(urls[254], ["https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/002255.mp3"])
+            with self.assertRaises(api.ApiError):
+                client.audio_urls("ea:Gone_128kbps", 1)
+
+    def test_dropped_from_their_list_means_not_offered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            client = self.client(tmp)
+            self.LIST = {"ayahCount": [7] * 114}
+            self.assertEqual([r for r in client.reciters() if r["id"].startswith("ea:")], [])
+
+    def test_choice_is_kept(self):
+        self.assertEqual(store.clean_settings({"reciter": "ea:Yasser_Ad-Dussary_128kbps"})["reciter"],
+                         "ea:Yasser_Ad-Dussary_128kbps")
+
+
 class Manifest(unittest.TestCase):
     def test_manifest(self):
         with open(os.path.join(ROOT, "plugin.toml"), "rb") as f:
