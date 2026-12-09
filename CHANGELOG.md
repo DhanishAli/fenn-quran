@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-09)
 
 ### Added
 - Reciter **Yasser ad-Dussary**, streamed verse by verse from EveryAyah.com.
