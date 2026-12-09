@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://fenn.click/plugins/quran"><b>Get it in Fenn</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/DhanishAli/fenn-quran/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/Dhaanisali/fenn-quran/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md">What's new</a>
 </p>
@@ -37,7 +37,7 @@
 
 **Easiest:** open [Quran on fenn.click](https://fenn.click/plugins/quran) and click **Install in Fenn**.
 
-**By hand:** download the ZIP from the [latest release](https://github.com/DhanishAli/fenn-quran/releases/latest) and extract it to `%APPDATA%\fenn\plugins\quran`. Fenn picks it up by itself.
+**By hand:** download the ZIP from the [latest release](https://github.com/Dhaanisali/fenn-quran/releases/latest) and extract it to `%APPDATA%\fenn\plugins\quran`. Fenn picks it up by itself.
 
 Nothing else to install: it runs on the Python that comes with Fenn.
 
