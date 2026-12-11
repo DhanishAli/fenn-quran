@@ -523,6 +523,25 @@ class Screens(unittest.TestCase):
     def test_idle(self):
         self.check()
 
+    def test_home_ids_are_unique(self):
+        # Fenn ignores clicks on a list row whose id is repeated (a favourite is also in "All surahs")
+        c = self.c
+        c.store.toggle_fav_surah(1)                      # 1 is also in Quick open
+        ids = []
+
+        def collect(node):
+            if isinstance(node, dict):
+                ids.extend([node["id"]] if "id" in node else [])
+                node = list(node.values())
+            if isinstance(node, list):
+                for child in node:
+                    collect(child)
+
+        collect(views.home(c))
+        self.assertEqual(sorted(i for i in set(ids) if ids.count(i) > 1), [])
+        c.on_event({"id": "fs:1", "kind": "click"})
+        self.assertEqual((c.view, c.reader["s"]), ("read", 1))
+
     def test_playing_with_everything_on(self):
         c = self.c
         c.store.toggle_bookmark(2, 3)
@@ -842,6 +861,9 @@ class TaskbarAndNotch(unittest.TestCase):
             self.assertEqual(buttons_in_cards(view), [])
         # Fenn measures a row straight in the preview's root short and clips the card (reciting here).
         self.assertNotIn("row", [k.get("type") for k in self.tb.preview(c)["children"]])
+        # The same for both popups, whose bottom buttons were clipped.
+        for view in variants:
+            self.assertNotIn("row", [k.get("type") for k in view["children"]])
 
     def tearDown(self):
         shutil.rmtree(self.tmp)

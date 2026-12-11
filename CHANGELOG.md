@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1 (2026-12-11)
+
+### Fixed
+- The taskbar popup no longer cuts off its bottom buttons.
+- Favourite and Quick open surahs respond to clicks again.
+- Home says paused or stopped instead of "playing now" when nothing is playing.
+- The selected reciter is marked with a check and "Selected".
+- The favourite star circle shows in light mode.
+
 ## 1.5.0 (2026-12-09)
 
 ### Added

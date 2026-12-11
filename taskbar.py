@@ -211,7 +211,7 @@ def popup(c):
     """(view, title): the current ayah with controls, or ways to start."""
     p = c.player
     if not _live(c):
-        return _idle_popup(c), "Quran"
+        return fenn.column([_idle_popup(c)]), "Quran"     # one column in, as in preview()
     s, a = p["s"], p["a"]
     meta = c.surah(s)
     data = c.text.get(s)
@@ -231,4 +231,4 @@ def popup(c):
     if p["state"] == "error":
         kids.append(views.note(p.get("error") or "Playback stopped.", "orange"))
     kids.append(views.player_controls(c, "bar:open", "Open", "arrow-square-out", "Open Quran"))
-    return fenn.column(kids, gap=10), "Quran"
+    return fenn.column([fenn.column(kids, gap=10)]), "Quran"     # nested too: Stop and Open were clipped

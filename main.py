@@ -600,7 +600,7 @@ class Controller:
                 self.trail = []
                 self.ensure_surahs()
             return self.go({"bookmarks": "bookmarks"}.get(target, target))
-        if head == "s" and len(parts) == 2:
+        if head in ("s", "fs", "qs") and len(parts) == 2:
             return self.open_surah(int(parts[1]))
         if head == "go":
             s, a = int(parts[1]), int(parts[2])

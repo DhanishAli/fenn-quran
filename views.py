@@ -539,7 +539,8 @@ def home(c):
     if c.player["s"]:
         # Something is playing: read along from the ayah being recited.
         s, a = c.player["s"], max(1, c.player["a"] or 1)
-        starts.append(("book-open-text", None, "Read along", f"{surah_name(c, s)} · Ayah {a} · playing now",
+        now = {"playing": "playing now", "loading": "loading", "paused": "paused"}.get(c.player["state"], "stopped")
+        starts.append(("book-open-text", None, "Read along", f"{surah_name(c, s)} · Ayah {a} · {now}",
                        fenn.button(f"go:{s}:{a}", "Read", icon="book-open", primary=True, width=0)))
     elif lib["last_read"]:
         s, a = lib["last_read"]
@@ -557,11 +558,11 @@ def home(c):
         blocks.append(card([line([badge(i, col, 38), fenn.column([fenn.text(t, bold=True), caption(d)], gap=0)], gap=12),
                             b], gap=10, padding=12))
     blocks.append(section("Quick open", "lightning"))
-    blocks.append(fenn.grid(3, [fenn.button(f"s:{n}", surah_name(c, n), icon="book-open", width=0, tooltip=f"Surah {n}")
+    blocks.append(fenn.grid(3, [fenn.button(f"qs:{n}", surah_name(c, n), icon="book-open", width=0, tooltip=f"Surah {n}")
                                 for n in QUICK_SURAHS], gap=6))
     if lib["fav_surahs"]:
         blocks.append(section("Favourites", "star", count=len(lib["fav_surahs"])))
-        blocks.append(fenn.list_view([_surah_item(c.surahs[n - 1], prefix="s") for n in lib["fav_surahs"]]))
+        blocks.append(fenn.list_view([_surah_item(c.surahs[n - 1], prefix="fs") for n in lib["fav_surahs"]]))
     blocks.append(section("All surahs", "list-bullets", count=len(c.surahs)))
     blocks.append(fenn.list_view([_surah_item(s, selected=(s["n"] == c.reader["s"])) for s in c.surahs]))
     blocks.append(note(f"{CREDIT} · {REVIEW}", "faint"))
@@ -849,9 +850,13 @@ def reciters(c):
     tr = [r for r in shown if r["kind"] != "recitation" and r["id"] not in st["fav_reciters"]]
 
     def items(rs):
-        return [fenn.item(f"rec:{r['id']}", reciter_name(c, r["id"]), subtitle=_reciter_detail(r),
-                          icon="star" if r["id"] in st["fav_reciters"] else "microphone",
-                          selected=(r["id"] == st["reciter"]) or None) for r in rs]
+        out = []
+        for r in rs:
+            on = r["id"] == st["reciter"]      # Fenn's "selected" shade looks like hover, so mark it too
+            out.append(fenn.item(f"rec:{r['id']}", reciter_name(c, r["id"]), subtitle=_reciter_detail(r),
+                                 icon="check-circle" if on else "star" if r["id"] in st["fav_reciters"] else "microphone",
+                                 trailing="✓ Selected" if on else None, selected=on or None))
+        return out
     if favs:
         blocks += [section("Favourites", "star"), fenn.list_view(items(favs))]
     if rec:
