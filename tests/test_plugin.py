@@ -718,9 +718,9 @@ class Playback(unittest.TestCase):
         c.view = "read"
         c.reader = {"s": 2, "start": 1}
         c.play(2, 10, allow_basmala=False)
-        self.assertEqual(c.reader["start"], 1)
+        self.assertEqual(c.reader["start"], 10)        # the recited ayah is at the top, not off screen
         self.end()
-        self.assertEqual(c.reader["start"], 11)        # ayah 11 left the page: it opens at the top
+        self.assertEqual(c.reader["start"], 11)
 
     def test_follow_leaves_you_where_you_browsed(self):
         c = self.c
@@ -737,7 +737,7 @@ class Playback(unittest.TestCase):
         self.end()
         self.assertEqual(c.reader["s"], 3)
         c.on_event({"id": "play:3:2", "kind": "click"})                 # pressing play brings it back
-        self.assertEqual((c.reader["s"], c.reader["start"]), (3, 1))
+        self.assertEqual((c.reader["s"], c.reader["start"]), (3, 2))
 
     def test_follow_into_next_surah(self):
         c = self.c

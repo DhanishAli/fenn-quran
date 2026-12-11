@@ -622,9 +622,10 @@ def _ayah_card(c, s, a, text, translations, active):
     return card(kids, gap=inner, padding=pad)
 
 
-def surah_hero(c, s, meta, fav, surah_playing):
+def surah_hero(c, s, meta, fav, surah_playing, compact=False):
     """The surah's header card: back, the names (English, then Arabic in the reading font),
-    meaning, place and length, the favourite star and a Play button."""
+    meaning, place and length, the favourite star and a Play button. Compact (this surah is in
+    the mini-player, which has the Arabic name and the controls): one row, so more ayahs fit."""
     title = f"{s}. {meta['en']}" if meta else f"Surah {s}"
     words = [fenn.text(title, size="title", bold=True)]
     if meta:
@@ -632,7 +633,10 @@ def surah_hero(c, s, meta, fav, surah_playing):
     top = line([fenn.button("nav:back", icon="caret-left", tooltip="Back"),
                 badge("moon-stars" if meta and meta["place"] == "Meccan" else "mosque", GOLD, 36),
                 fenn.column(words, gap=0)],
-               [arabic_name(meta["ar"], "title", "accent") if meta else None], gap=10)
+               [fav_star(s, fav) if compact else arabic_name(meta["ar"], "title", "accent") if meta else None],
+               gap=10)
+    if compact:
+        return card([top], padding=12)
     play = fenn.button("pl:surah" if not surah_playing else "pl:toggle",
                        "Pause" if surah_playing else "Play surah",
                        icon="pause" if surah_playing else "play", primary=True,
@@ -678,7 +682,7 @@ def reader(c):
     fav = s in c.store.library["fav_surahs"]
     p = c.player
     surah_playing = p["s"] == s and p["state"] in ("playing", "loading")
-    blocks = [surah_hero(c, s, meta, fav, surah_playing)]
+    blocks = [surah_hero(c, s, meta, fav, surah_playing, compact=p["s"] == s)]
     key = f"text:{s}"
     if c.errors.get(key):
         blocks.append(banner("wifi-slash", "Couldn't load this surah", c.errors[key],

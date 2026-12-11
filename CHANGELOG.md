@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.2 (2026-12-11)
+
+### Fixed
+- Follow the recitation keeps the recited ayah at the top of the reader, so it never slides off screen.
+
+### Changed
+- While a surah is in the mini-player, its header card shrinks to one row so more ayahs fit.
+
 ## 1.5.1 (2026-12-11)
 
 ### Fixed

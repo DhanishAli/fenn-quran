@@ -492,10 +492,9 @@ class Controller:
                 self.ensure_text(p["s"])
             else:
                 return
-        start = self.reader["start"]
-        if not start <= p["a"] < start + PAGE_SIZE:
-            # Put the recited ayah at the top of the page (a new scroll id resets the scroll).
-            self.reader["start"] = p["a"]
+        # The recited ayah goes to the top of the page (a new scroll id resets the scroll). Only
+        # about three ayahs fit on screen, so leaving it lower down put it out of sight.
+        self.reader["start"] = p["a"]
 
     def toggle_play(self):
         p = self.player
