@@ -38,7 +38,7 @@ SPACING_GAPS = [(6, 8, 4), (8, 10, 6), (14, 14, 10)]    # (between ayahs, card p
 # Arabic drawn with a real Arabic font (see arabic_font.py). The controller sets
 # FONT before each draw; with FONT None, Arabic falls back to text nodes.
 FONT = None
-INK = {"text": "#EDEDED", "dim": "#A3A3A3", "faint": "#7A7A7A", "accent": "#7C5CFF"}
+INK = {"text": "#EDEDED", "dim": "#A3A3A3", "faint": "#7A7A7A", "accent": "#7C5CFF", "well": "#FFFFFF14"}
 ARABIC_W = 520             # points: the Arabic image width inside an ayah card
 
 
@@ -48,6 +48,7 @@ def configure(renderer, dark, accent):
     INK["text"] = "#EDEDED" if dark else "#1B1B1B"
     INK["dim"] = "#A3A3A3" if dark else "#5E5E5E"
     INK["faint"] = "#7A7A7A" if dark else "#8A8A8A"
+    INK["well"] = "#FFFFFF14" if dark else "#00000012"
     if isinstance(accent, str) and len(accent) in (7, 9) and accent.startswith("#"):
         INK["accent"] = accent[:7]
 
@@ -161,7 +162,7 @@ def fav_star(s, fav):
     """A favourite toggle that shows its state: a filled yellow star when the surah is a
     favourite, an outline star when not. Fenn's buttons can't fill their icon, so this is
     a small clickable canvas (a click arrives as an event with id "fav:<s>")."""
-    return fenn.canvas(28, [fenn.circle(14, 14, 14, fill="#FFFFFF14"),
+    return fenn.canvas(28, [fenn.circle(14, 14, 14, fill=INK["well"]),
                             fenn.glyph(14, 14, "star", size=18, color="yellow" if fav else "dim",
                                        fill=True if fav else None)],
                        width=28, id=f"fav:{s}",

@@ -214,7 +214,7 @@ Your settings, bookmarks and cache live in `%APPDATA%\fenn\plugin-data\quran\`.
 & "$env:LOCALAPPDATA\fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
 ```
 
-Offline (56 tests):
+Offline (58 tests):
 - the manifest, that every module compiles, and the package size;
 - right-to-left line breaking (exact text, reading order, fit);
 - every screen against Fenn's renderer rules (Arabic never mixed with Latin in
