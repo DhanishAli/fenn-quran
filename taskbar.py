@@ -126,7 +126,7 @@ def preview(c):
     """The hover card. Seen on screen in Fenn 0.7.0: a row placed straight in the preview's
     root column is drawn taller than Fenn measures it, which cut off the card's bottom row.
     So the rows sit one column in."""
-    return fenn.column([_preview(c)])
+    return fenn.column([_preview(c), fenn.spacer(size=40)])    # Fenn still measures it ~30 px short
 
 
 def _preview(c):

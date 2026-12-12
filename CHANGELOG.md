@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3 (2026-12-12)
+
+### Fixed
+- The taskbar hover preview no longer cuts off its last line.
+
 ## 1.5.2 (2026-12-11)
 
 ### Fixed

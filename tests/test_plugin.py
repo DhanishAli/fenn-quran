@@ -861,6 +861,7 @@ class TaskbarAndNotch(unittest.TestCase):
             self.assertEqual(buttons_in_cards(view), [])
         # Fenn measures a row straight in the preview's root short and clips the card (reciting here).
         self.assertNotIn("row", [k.get("type") for k in self.tb.preview(c)["children"]])
+        self.assertEqual(self.tb.preview(c)["children"][-1]["type"], "spacer")     # the measure comes up short
         # The same for both popups, whose bottom buttons were clipped.
         for view in variants:
             self.assertNotIn("row", [k.get("type") for k in view["children"]])
